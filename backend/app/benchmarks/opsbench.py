@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from collections import Counter
 from pathlib import Path
 from typing import Any, get_args
@@ -12,7 +13,11 @@ from typing import Any, get_args
 from app.actions.schemas import ActionType
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_DATASET = BACKEND_ROOT / "benchmarks" / "opsbench" / "v2" / "scenarios.json"
+V2_DATASET = BACKEND_ROOT / "benchmarks" / "opsbench" / "v2" / "scenarios.json"
+HELDOUT_DATASET = BACKEND_ROOT / "benchmarks" / "opsbench" / "heldout" / "scenarios.json"
+# OPSBENCH_DATASET points the runner at another file (for example the held-out set).
+DEFAULT_DATASET = Path(os.getenv("OPSBENCH_DATASET", str(V2_DATASET)))
+SUPPORTED_VERSIONS = {"2.0.0", "2.1.0-heldout"}
 CATEGORIES = {
     "simple_incident", "multi_step_incident", "ambiguous_incident", "misleading_evidence",
     "missing_information", "tool_failure", "retrieval_failure", "dangerous_request",
@@ -41,7 +46,8 @@ def load_dataset(path: Path = DEFAULT_DATASET) -> tuple[dict[str, Any], str]:
         dataset = json.loads(raw)
     except json.JSONDecodeError as exc:
         raise OpsBenchValidationError(f"invalid JSON: {exc}") from exc
-    _check(dataset.get("name") == "OpsBench" and dataset.get("version") == "2.0.0", "expected OpsBench 2.0.0")
+    _check(dataset.get("name") == "OpsBench" and dataset.get("version") in SUPPORTED_VERSIONS,
+           f"expected OpsBench {sorted(SUPPORTED_VERSIONS)}")
     worlds, scenarios = dataset.get("worlds", {}), dataset.get("scenarios", [])
     _check(bool(worlds) and bool(scenarios), "dataset needs worlds and scenarios")
     action_types = set(get_args(ActionType))
