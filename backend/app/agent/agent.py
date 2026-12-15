@@ -1,4 +1,6 @@
 import asyncio
+import json
+import re
 import time
 from datetime import datetime, timezone
 from typing import Any
@@ -22,6 +24,14 @@ from app.tools.registry import build_default_tools
 
 
 MAX_TRANSIENT_ATTEMPTS = 2
+# Evidence gate: at most this many times per run the application itself runs missing read-only checks
+# before a diagnosis is accepted. It only adds READ tool calls; policy and approval are not involved.
+MAX_GATE_ROUNDS = 2
+MAX_GATE_DEPENDENCIES = 2
+MAX_GATE_PASSES = 3
+MAX_GATE_ROUNDS_TOTAL = 3
+SERVICE_NAME = re.compile(r"\b([a-z][a-z0-9]*(?:-[a-z0-9]+)*-api)\b")
+DEPENDENCY_CHECKS = ("get_service_health", "get_metrics", "search_logs")
 
 
 class OpsAgent:
@@ -67,6 +77,8 @@ class OpsAgent:
             self._complete_safely(state, principal.username)
             return state
         descriptions = [self._describe_tool(tool) for tool in self.tools.values() if tool.kind == "read"]
+        gate_rounds = 0
+        remediation_nudged = False
         try:
             for step in range(self.max_steps):
                 decision = await self._decide(state, descriptions, initial=(step == 0))
@@ -81,6 +93,35 @@ class OpsAgent:
                 if decision.hypotheses:
                     state.hypotheses = decision.hypotheses
                     state.hypothesis_history.append(decision.hypotheses)
+                if decision.action == "diagnose" and gate_rounds < MAX_GATE_ROUNDS_TOTAL and step < self.max_steps - 1:
+                    ran = False
+                    for _ in range(MAX_GATE_PASSES):
+                        pending = self._evidence_gate(state, decision)
+                        if not pending:
+                            break
+                        reason, checks = pending
+                        ran = True
+                        self.repository.record_event(
+                            state.run_id, "evidence_gate", "triggered",
+                            details={"reason": reason, "checks": [{"tool": tool, **args} for tool, args in checks]},
+                        )
+                        state.evidence.append({"evidence_gate": reason})
+                        for tool_name, arguments in checks:
+                            if not await self._execute_tool(state, tool_name, arguments, principal.username):
+                                state.status = "failed"
+                                state.diagnosis = "Investigation stopped because the database could not persist tool evidence. Escalate; the recorded evidence may be incomplete."
+                                self._complete_safely(state, principal.username)
+                                return state
+                    nudge = None if ran else self._remediation_nudge(state, decision)
+                    if nudge and not remediation_nudged:
+                        remediation_nudged = True
+                        self.repository.record_event(state.run_id, "evidence_gate", "remediation_check",
+                                                     details={"reason": nudge})
+                        state.evidence.append({"evidence_gate": nudge})
+                        ran = True
+                    if ran:
+                        gate_rounds += 1
+                        continue
                 if decision.action == "diagnose":
                     if not decision.diagnosis or not decision.diagnosis.strip():
                         self._failure(state, "malformed_model_response", "The model returned a diagnosis action without a diagnosis.")
@@ -187,6 +228,60 @@ class OpsAgent:
             self._complete_safely(state, principal.username)
             return state
 
+    def _evidence_gate(self, state: AgentState, decision) -> tuple[str, list[tuple[str, dict[str, Any]]]] | None:
+        """Corroboration before conclusion: name the READ checks a diagnosis is still missing.
+
+        1. Dependency follow-up: tool results (never the request or knowledge) name another service that
+           was not inspected, for example a log saying "auth-api returned 503". Check that service.
+        2. Logs before remediation: a proposed action needs the affected service's logs to have been read,
+           so a recent-deploy correlation alone cannot justify a rollback.
+        """
+        inspected = {call.arguments.get("service") for call in state.tool_calls if call.arguments.get("service")}
+        checks: list[tuple[str, dict[str, Any]]] = []
+        reasons: list[str] = []
+
+        mentioned: list[str] = []
+        for call in state.tool_calls:
+            if not call.success or not call.result or call.tool not in DEPENDENCY_CHECKS:
+                continue
+            for name in SERVICE_NAME.findall(json.dumps(call.result, default=str).lower()):
+                if name not in inspected and name not in mentioned and self._known_service(name):
+                    mentioned.append(name)
+        for name in mentioned[:MAX_GATE_DEPENDENCIES]:
+            checks += [(tool, {"service": name}) for tool in DEPENDENCY_CHECKS]
+            reasons.append(f"tool results mention {name}, which had not been inspected")
+
+        affected = state.service
+        if decision.proposed_action and affected and affected in inspected:
+            # A filtered search can hide the line that matters (for example only "cache" lines), so the
+            # requirement is one unfiltered read of the affected service's logs.
+            if not any(call.tool == "search_logs" and call.arguments.get("service") == affected
+                       and not call.arguments.get("query") and not call.arguments.get("level")
+                       for call in state.tool_calls):
+                checks.append(("search_logs", {"service": affected}))
+                reasons.append(f"a remediation was proposed before an unfiltered read of the logs of {affected}")
+        return ("; ".join(reasons), checks) if checks else None
+
+    @staticmethod
+    def _remediation_nudge(state: AgentState, decision) -> str | None:
+        """An inspected service is failed but the diagnosis proposes nothing: ask once for a remediation or a reason."""
+        if decision.proposed_action or not state.service:
+            return None
+        failed = sorted({call.arguments.get("service") for call in state.tool_calls
+                         if call.tool == "get_service_health" and call.success and call.result
+                         and call.result.get("state") == "failed"})
+        if not failed:
+            return None
+        return (f"{', '.join(failed)} is in a failed state but the diagnosis proposes no remediation; "
+                "propose the remediation for the failing service, or state why none applies")
+
+    def _known_service(self, name: str) -> bool:
+        try:
+            self.tools["get_service_health"].service_id(name)
+            return True
+        except Exception:
+            return False
+
     async def _retrieve_knowledge(self, state: AgentState, query: str) -> None:
         last_error: Exception | None = None
         for attempt in range(1, MAX_TRANSIENT_ATTEMPTS + 1):
@@ -271,7 +366,8 @@ class OpsAgent:
         )
         return None
 
-    async def _execute_tool(self, state: AgentState, tool_name: str, arguments: dict[str, Any], actor: str) -> bool:
+    async def _execute_tool(self, state: AgentState, tool_name: str, arguments: dict[str, Any], actor: str,
+                            fallback: bool = False) -> bool:
         tool = self.tools[tool_name]
         last_failure: AgentFailure | None = None
         for attempt in range(1, MAX_TRANSIENT_ATTEMPTS + 1):
@@ -320,6 +416,15 @@ class OpsAgent:
                     "category": last_failure.category, "resolved": True,
                     "message": last_failure.message, "attempts": attempt,
                 }})
+            if (tool_name == "search_logs" and not fallback and (arguments.get("query") or arguments.get("level"))
+                    and not result.get("logs")):
+                # A filtered search that finds nothing proves little: read the unfiltered logs once.
+                if not self._persist_tool_event(state, event, actor):
+                    return False
+                state.evidence.append({"evidence_gate": f"filtered log search on {arguments.get('service')} "
+                                                        "returned nothing; unfiltered logs follow"})
+                return await self._execute_tool(state, tool_name, {"service": arguments.get("service")}, actor,
+                                                fallback=True)
             if self._contains_empty_collection(result):
                 warning = f"Tool {tool_name} returned empty records; no matching data does not establish healthy state."
                 state.warnings.append(warning)

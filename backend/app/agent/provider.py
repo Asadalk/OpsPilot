@@ -47,7 +47,7 @@ def build_decision_prompt(state: AgentState, tool_descriptions: list[dict[str, A
         "\"diagnose\" with diagnosis and hypotheses. "
         "Use arguments matching the selected tool schema. Usually check health, metrics, logs, and recent "
         "deployments of the affected service before diagnosing, and follow evidence that points to another "
-        "service. A diagnose decision must include diagnosis. When the evidence supports a remediation, include "
+        "service. Only if a log line or health result shows that another registered service (named like checkout-api) is itself failing, inspect that service and, when it is crashed, propose the remediation on it rather than on the service showing symptoms. A diagnose decision must include diagnosis. When the evidence supports a remediation, include "
         "one proposed_action: restart_service (a crashed or stuck process, exhausted pools), rollback_deployment "
         "(a fault introduced by the latest release when an earlier release exists), or create_github_issue / "
         "update_incident / generate_report when no remediation on our services applies. delete_data is never a "

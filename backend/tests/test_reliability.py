@@ -161,6 +161,11 @@ def test_empty_tool_data_is_not_reported_as_healthy(database_path, monkeypatch):
     agent = make_agent(database_path, EmptyMetricsProvider())
     monkeypatch.setattr(agent.tools["get_metrics"], "run",
                         lambda _args: MetricsToolResult(service="payments-api", metrics=[]))
+    # Logs are empty too, so no independent observation exists (the evidence gate also reads logs
+    # before a proposal is accepted).
+    from app.tools.schemas import LogsToolResult
+    monkeypatch.setattr(agent.tools["search_logs"], "run",
+                        lambda _args: LogsToolResult(service="payments-api", logs=[]))
     state = asyncio.run(agent.investigate("Check payment latency"))
 
     assert any("empty records" in warning for warning in state.warnings)
@@ -181,7 +186,8 @@ def test_tool_timeout_retries_then_agent_uses_alternative_evidence(database_path
 
     state = asyncio.run(agent.investigate("Investigate payments"))
 
-    assert len(state.tool_calls) == 3
+    # Calls 4 and 5 are the evidence gate reading logs before accepting the proposed action.
+    assert len(state.tool_calls) == 5 and {call.tool for call in state.tool_calls[3:]} == {"search_logs"}
     assert state.tool_calls[0].success is False and state.tool_calls[1].success is False
     assert state.tool_calls[0].result["category"] == "tool_timeout"
     assert state.tool_calls[1].result["category"] == "tool_timeout"
