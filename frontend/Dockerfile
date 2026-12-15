@@ -11,6 +11,9 @@ WORKDIR /app
 
 ARG NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
 ENV NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL}
+# Optional text shown on the login page (public demo credentials).
+ARG NEXT_PUBLIC_DEMO_HINT=
+ENV NEXT_PUBLIC_DEMO_HINT=${NEXT_PUBLIC_DEMO_HINT}
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .

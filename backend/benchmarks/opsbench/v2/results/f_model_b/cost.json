@@ -1,0 +1,14 @@
+{
+  "directory": "f_model_b",
+  "scenarios": 100,
+  "priced_scenarios": 100,
+  "input_tokens": 1215541,
+  "output_tokens": 123721,
+  "cost_usd_total": 0.2566,
+  "cost_usd_per_scenario": 0.00257,
+  "price": {
+    "input_per_mtok_usd": 0.15,
+    "output_per_mtok_usd": 0.6,
+    "model": "openai/gpt-oss-120b"
+  }
+}

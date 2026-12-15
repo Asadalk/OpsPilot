@@ -35,6 +35,16 @@ class Settings:
     # Dense cosine similarity is high even for unrelated text, so a floor is needed to keep "no relevant
     # knowledge" returning nothing (calibrated on the corpus; see docs/retrieval.md).
     dense_min_similarity: float = float(os.getenv("DENSE_MIN_SIMILARITY", "0.52"))
+    # US dollars per million tokens, used to compute the cost of a run from provider-reported token counts.
+    llm_price_input_per_mtok: float = float(os.getenv("LLM_PRICE_INPUT_PER_MTOK", "0.15"))
+    llm_price_output_per_mtok: float = float(os.getenv("LLM_PRICE_OUTPUT_PER_MTOK", "0.60"))
+    # Public-demo guards (0 / false = off). Per-process counters; see app/core/ratelimit.py.
+    demo_runs_per_hour_per_user: int = int(os.getenv("DEMO_RUNS_PER_HOUR_PER_USER", "0"))
+    demo_live_runs_per_day: int = int(os.getenv("DEMO_LIVE_RUNS_PER_DAY", "0"))
+    demo_mock_fallback: bool = os.getenv("DEMO_MOCK_FALLBACK", "false").strip().lower() in {"1", "true", "yes"}
+    login_attempts_per_10_min: int = int(os.getenv("LOGIN_ATTEMPTS_PER_10_MIN", "0"))
+    # Extra browser origins allowed to call the API (comma separated), for example the deployed frontend URL.
+    cors_origins: str = os.getenv("CORS_ORIGINS", "")
     mock_llm_mode: str = os.getenv("MOCK_LLM_MODE", "normal").strip().lower()
     groq_api_key: str = os.getenv("GROQ_API_KEY", "")
     groq_model: str = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")

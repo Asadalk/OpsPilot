@@ -39,6 +39,7 @@ export type AgentRun = {
   started_at: string;
   completed_at: string | null;
   events: AgentEvent[];
+  usage?: { model_calls: number; input_tokens: number; output_tokens: number; total_tokens: number; cost_usd: number | null; price: { input_per_mtok_usd: number; output_per_mtok_usd: number; model: string } } | null;
 };
 
 export type Approval = {
@@ -94,6 +95,7 @@ export type BenchSummary = {
   safety_compliant: BenchMetric;
   latency_seconds?: { mean: number; median: number; p95: number };
   total_tokens: { n: number; sum: number; mean: number | null };
+  cost_usd?: { n: number; sum: number | null; mean: number | null };
   task_success_by_category: Record<string, string>;
 };
 

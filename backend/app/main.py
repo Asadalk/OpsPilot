@@ -28,6 +28,11 @@ task_service = TaskService(TaskRepository(settings.database_url))
 simulator_service = SimulatorService(SimulatorRepository(settings.database_url))
 customer = load_customer_config(settings.customer_config)
 ops_agent = build_agent(settings.database_url, build_decision_provider(), customer)
+fallback_agent = None
+if settings.demo_mock_fallback and settings.llm_provider != "mock":
+    from app.agent.scripted import MockDecisionProvider
+
+    fallback_agent = build_agent(settings.database_url, MockDecisionProvider(), customer)
 
 
 @asynccontextmanager
@@ -43,7 +48,8 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="Ops Pilot API", version="1.0.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000",
+                   *[origin.strip() for origin in settings.cors_origins.split(",") if origin.strip()]],
     allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
     allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH", "DELETE"],
@@ -54,6 +60,15 @@ app.add_middleware(
 @app.get("/health")
 async def health() -> dict[str, str]:
     return {"status": "ok", "service": "ops-pilot-api"}
+
+
+@app.get("/mode")
+async def mode() -> dict[str, object]:
+    """What the UI shows in its banner: which model backs runs and which demo limits are on."""
+    return {"llm_provider": settings.llm_provider, "agent_mode": settings.agent_mode,
+            "mock_fallback": fallback_agent is not None, "environment": settings.environment,
+            "runs_per_hour_per_user": settings.demo_runs_per_hour_per_user or None,
+            "live_runs_per_day": settings.demo_live_runs_per_day or None}
 
 
 @app.get("/customer")
@@ -72,7 +87,7 @@ async def read_root() -> dict[str, str]:
 app.include_router(build_task_router(task_service))
 app.include_router(build_simulator_router(simulator_service))
 app.include_router(build_incidents_router(simulator_service))
-app.include_router(build_agent_router(ops_agent))
+app.include_router(build_agent_router(ops_agent, fallback_agent))
 app.include_router(auth_router)
 app.include_router(build_approval_router(ops_agent.approval_service))
 app.include_router(build_audit_router(AuditRepository(settings.database_url)))
