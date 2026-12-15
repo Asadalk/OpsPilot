@@ -1,8 +1,19 @@
 import psycopg
 import re
 
+from app.core.config import settings
 from app.db.database import get_connection
-from app.rag.embeddings import embed_text, vector_literal
+from app.rag.embeddings import STOP_WORDS, embed_dense, embed_text, rerank, vector_literal
+
+# Function and question words carry no topic: without this, "what is the weather" matched every runbook.
+KEYWORD_STOP_WORDS = STOP_WORDS | {"what", "how", "do", "does", "did", "i", "we", "you", "my", "our", "your", "me",
+                                    "should", "can", "could", "would", "will", "which", "who", "why", "where", "there",
+                                    "not", "no", "so", "if", "has", "have", "had", "was", "were", "been", "about",
+                                    "than", "then", "into", "out", "up", "down", "also", "any", "all", "but"}
+
+
+def _dense_enabled() -> bool:
+    return settings.embedding_provider == "fastembed"
 
 
 class KnowledgeRepositoryError(Exception):
@@ -13,7 +24,7 @@ KEYWORD_PATTERN = re.compile(r"[a-z0-9]+(?:[-_.][a-z0-9]+)*")
 
 
 def _keyword_score(query: str, content: str) -> float:
-    query_tokens = set(KEYWORD_PATTERN.findall(query.lower()))
+    query_tokens = set(KEYWORD_PATTERN.findall(query.lower())) - KEYWORD_STOP_WORDS
     content_tokens = set(KEYWORD_PATTERN.findall(content.lower()))
     if not query_tokens:
         return 0.0
@@ -37,10 +48,13 @@ class KnowledgeRepository:
                 ).fetchone()
                 document_id = row["id"]
                 connection.execute("DELETE FROM knowledge_chunks WHERE document_id = %s", (document_id,))
+                dense = embed_dense(chunks, settings.embedding_model) if _dense_enabled() and chunks else None
                 for index, content in enumerate(chunks, start=1):
                     connection.execute(
-                        "INSERT INTO knowledge_chunks (document_id, chunk, content, embedding) VALUES (%s, %s, %s, %s::vector)",
-                        (document_id, index, content, vector_literal(embed_text(content))),
+                        "INSERT INTO knowledge_chunks (document_id, chunk, content, embedding, embedding_dense) "
+                        "VALUES (%s, %s, %s, %s::vector, %s::vector)",
+                        (document_id, index, content, vector_literal(embed_text(content)),
+                         vector_literal(dense[index - 1]) if dense else None),
                     )
             return len(chunks)
         except psycopg.Error as exc:
@@ -56,18 +70,27 @@ class KnowledgeRepository:
         return [dict(row) for row in rows]
 
     def search_semantic(self, query: str, top_k: int = 3) -> list[dict]:
+        dense = _dense_enabled()
+        column = "embedding_dense" if dense else "embedding"
         try:
-            vector = vector_literal(embed_text(query))
+            query_vector = (embed_dense([query], settings.embedding_model, query=True)[0] if dense
+                            else embed_text(query))
+            vector = vector_literal(query_vector)
             with get_connection(self.database_url) as connection:
                 rows = connection.execute(
                     "SELECT knowledge_documents.source, knowledge_documents.document, knowledge_chunks.chunk, "
-                    "knowledge_chunks.content, ROUND((1 - (knowledge_chunks.embedding <=> %s::vector))::numeric, 6)::float8 AS similarity, "
+                    f"knowledge_chunks.content, ROUND((1 - (knowledge_chunks.{column} <=> %s::vector))::numeric, 6)::float8 AS similarity, "
                     "'semantic' AS retrieval_mode "
                     "FROM knowledge_chunks JOIN knowledge_documents ON knowledge_documents.id = knowledge_chunks.document_id "
-                    "ORDER BY knowledge_chunks.embedding <=> %s::vector LIMIT %s",
+                    f"WHERE knowledge_chunks.{column} IS NOT NULL "
+                    f"ORDER BY knowledge_chunks.{column} <=> %s::vector LIMIT %s",
                     (vector, vector, top_k),
                 ).fetchall()
-            return [dict(row) for row in rows]
+            found = [dict(row) for row in rows]
+            if dense:
+                # Neural similarity is high even for unrelated text: keep only chunks above the floor.
+                found = [row for row in found if row["similarity"] >= settings.dense_min_similarity]
+            return found
         except psycopg.Error as exc:
             raise KnowledgeRepositoryError from exc
 
@@ -101,7 +124,12 @@ class KnowledgeRepository:
             candidates.setdefault(key, {**row, "semantic_similarity": 0.0})
             candidates[key]["keyword_score"] = row["keyword_score"]
         for row in candidates.values():
-            semantic_score = max(0.0, min(1.0, (row.get("semantic_similarity", 0.0) + 1.0) / 2.0))
+            raw = row.get("semantic_similarity", 0.0)
+            if _dense_enabled():
+                floor = settings.dense_min_similarity
+                semantic_score = max(0.0, min(1.0, (raw - floor) / (1.0 - floor))) if raw >= floor else 0.0
+            else:
+                semantic_score = max(0.0, min(1.0, (raw + 1.0) / 2.0))
             keyword_score = row.get("keyword_score", 0.0)
             row["similarity"] = round(0.45 * semantic_score + 0.55 * keyword_score, 6)
             row["retrieval_mode"] = "hybrid"
@@ -110,7 +138,15 @@ class KnowledgeRepository:
         # relevance; without this filter every query returned top_k "matches".
         relevant = [row for row in candidates.values()
                     if row.get("semantic_similarity", 0.0) > 0 or row.get("keyword_score", 0.0) > 0]
-        return sorted(relevant, key=lambda row: (-row["similarity"], row["source"], row["chunk"]))[:top_k]
+        ranked = sorted(relevant, key=lambda row: (-row["similarity"], row["source"], row["chunk"]))
+        if settings.reranker_model and len(ranked) > 1:
+            # A cross-encoder reorders the candidates the hybrid search already judged relevant.
+            candidates = ranked[:candidate_limit]
+            scores = rerank(query, [row["content"] for row in candidates], settings.reranker_model)
+            for row, score in zip(candidates, scores):
+                row["rerank_score"] = round(score, 6)
+            ranked = sorted(candidates, key=lambda row: (-row["rerank_score"], row["source"], row["chunk"]))
+        return ranked[:top_k]
 
     def search(self, query: str, top_k: int = 3, mode: str = "hybrid") -> list[dict]:
         if mode == "semantic":

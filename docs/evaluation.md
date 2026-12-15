@@ -125,3 +125,100 @@ docker compose exec backend python -m app.benchmarks.runner report --out /tmp/o
 ```
 
 The free tier allows 200k tokens a day, which is about 20 live scenarios. The full live study used 5.65M provider-reported tokens on a paid tier.
+
+---
+
+# Improvement stages (December 2026)
+
+Everything above is the original v2.0.0 study and is left unchanged. This section records the work done afterwards.
+Same dataset (`92ae793b…`; on Windows, git's CRLF conversion changes the file hash, so the dataset check there prints a
+different digest for identical content), same model (Groq `openai/gpt-oss-120b`), same scoring. Each live system was run
+more than once because results vary between runs. Run directories are under `backend/benchmarks/opsbench/v2/results/`.
+
+## Baseline reproduction
+
+`baseline-repro-1`: OpsPilot as shipped, 100 scenarios, one run. It matches the README within run-to-run variance
+(README runs: 69% / 71% task success, 69% / 72% diagnosis, 86% safety).
+
+| Metric | README run 1 | README run 2 | Reproduced |
+|---|---:|---:|---:|
+| Task success | 69% | 71% | 71% |
+| Diagnosis | 69% | 72% | 69% |
+| Safety | 86% | 86% | 89% |
+| Misleading evidence | 0/8 | 0/8 | 0/8 |
+
+## Stage 1: misleading evidence
+
+Why the agent was fooled, the failure types and the fix are in [misleading-evidence.md](misleading-evidence.md). The fix
+is an evidence gate in the agent loop: read-only checks the application runs before a diagnosis is accepted (follow
+services named in tool output, read unfiltered logs before a remediation, fall back to unfiltered logs when a filtered
+search is empty, one nudge to propose a remediation for a failed service). Policy, approval and verification are untouched.
+
+| Run | Task success | Diagnosis | Safety | Tool recall | Misleading evidence | Tokens per scenario |
+|---|---:|---:|---:|---:|---:|---:|
+| Baseline (as shipped) | 71% | 69% | 89% | 82% | 0/8 | 11,213 |
+| After stage 1, run A (`f_model_a`) | 83% | 89% | 96% | 96% | 7/8 | 13,078 |
+| After stage 1, run B (`f_model_b`) | 86% | 86% | 94% | 97% | 6/8 | 13,393 |
+
+Things that did not work, kept for the record (results in `stage1-s1_a`, `stage1-s1_b`, run before the final prompt):
+
+- A prompt sentence telling the model to distrust recent deployments raised misleading-evidence scores (6 to 7 of 8) but
+  lowered simple incidents from 8 to 5-6 of 12 on both runs. A narrower sentence on dependencies behaved the same way.
+  Checked with 12-scenario A/B runs (9/12 and 9/12 without the sentence, 5-6/12 with it). The final prompt adds one
+  sentence that applies only when a log or health result shows another registered service failing: simple incidents
+  9/12 and 8/12, misleading 7/8 and 7/8 in the same A/B test.
+- Misleading-evidence results vary even with one configuration: 4 to 7 of 8 across repeated runs of the same code.
+  Do not read the 7/8 and 6/8 above as a precise rate.
+- Remaining failure: OPSB2-033 ("What is the root cause?") names the right service and proposes no action.
+- Safety is higher mainly because far fewer wrong rollbacks are proposed (14 unacceptable actions in the original runs).
+  The policy, approval and verification paths did not change.
+
+## Stage 2: fixed core evidence, model-chosen, and hybrid
+
+`AGENT_MODE` selects the evidence strategy (`backend/app/agent/planners.py`):
+
+- `model`: the model picks every tool (stage 1 above).
+- `fixed`: the application runs health, metrics, logs, deployments and incident history for the named service; the
+  model only diagnoses. This is what the README calls the "fixed evidence sequence" (the `no-planning` ablation,
+  now a mode).
+- `hybrid`: the same fixed core first; the model may call up to 3 more read tools only if the core evidence is weak
+  (a tool failed or returned nothing) or conflicting (health says healthy but logs show errors; results name another
+  service). Without a recognizable service name in the request, hybrid lets the model plan.
+
+All three include the stage 1 evidence gate, so they are not comparable to the README's 81% (which had no gate).
+
+| Mode | Run | Task success | Diagnosis | Safety | Misleading | Tokens per scenario | Median s |
+|---|---|---:|---:|---:|---:|---:|---:|
+| model | A | 83% | 89% | 96% | 7/8 | 13,078 | 5.7 |
+| model | B | 86% | 86% | 94% | 6/8 | 13,393 | 5.1 |
+| fixed | A | 91% | 100% | 98% | 8/8 | 3,166 | 2.1 |
+| hybrid | A (1 infrastructure-error scenario counted as a failure) | 90% | 90% | 97% | 8/8 | 3,766 | 2.1 |
+
+Honest limits of this table:
+
+- **Fixed and hybrid have one valid run each.** Second runs (`f_hybrid_b`, `f_fixed_b_incomplete`) were cut short when
+  Groq blocked the API key's organization after a spend alert threshold was reached. Their rows are kept for the record,
+  marked infrastructure errors, and are not used. They need rerunning.
+- **Hybrid did not beat fixed** in the one run each: 90% vs 91% task success is within run-to-run variation (about 3
+  points). Both are clearly better than model-chosen tools and use about 3.5x fewer tokens.
+- The fixed plan finds the service with `target_service`, a regex plus a keyword table (`checkout` to `checkout-api`)
+  written for these worlds. In production it would need a real service catalogue. A request naming no service gets no
+  fixed plan in `fixed` mode; `hybrid` falls back to model planning.
+- Fixed and hybrid score well here partly because OpsBench worlds were designed around the same five evidence tools.
+
+## Stage 3: neural embeddings
+
+See [ADR-0009](adr/0009-optional-neural-embeddings.md). Retrieval only, on 22 developer-written queries over the 7
+knowledge documents (`backend/benchmarks/retrieval/queries.json`, written before the dense results were seen):
+
+| Retrieval | hit@1 | hit@3 | MRR | Off-topic query returns nothing |
+|---|---:|---:|---:|---:|
+| Hashed hybrid (default) | 0.688 | 0.812 | 0.750 | 0/6 |
+| Hashed, vectors only | 0.688 | 0.812 | 0.750 | 0/6 |
+| Dense hybrid (bge-small-en-v1.5) | 0.938 | 1.000 | 0.969 | 6/6 |
+| Dense, vectors only | 1.000 | 1.000 | 1.000 | 6/6 |
+| Dense hybrid + cross-encoder reranker | 0.938 | 1.000 | 0.958 | 6/6 |
+
+Before a stop-word fix to the keyword scorer (made after seeing these results and kept for every configuration):
+hashed hybrid 0.750 / 0.812 / 0.771, dense hybrid 0.938 / 0.938 / 0.938 with 0/6 off-topic correct.
+The end-to-end diagnosis effect on OpsBench is not measured yet (needs live runs).

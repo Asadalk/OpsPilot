@@ -1,0 +1,27 @@
+{
+  "note": "Developer-written retrieval queries, written before any dense-embedding result was seen. 'expected' lists acceptable source files; an empty list means nothing relevant exists and retrieval should return nothing.",
+  "queries": [
+    {"q": "card charges take forever to go through", "expected": ["runbooks/payment-latency.md"]},
+    {"q": "connections to the database are piling up and timing out", "expected": ["runbooks/database-timeout.md", "architecture/payments-dependency-boundary.md"]},
+    {"q": "when is it safe to revert to the previous release", "expected": ["runbooks/deployment-rollback.md"]},
+    {"q": "the 500s began right after a release changed a gateway setting", "expected": ["postmortems/checkout-configuration-mismatch.md"]},
+    {"q": "emails are not going out because the mail provider refuses connections", "expected": ["postmortems/notification-dependency-failure.md"]},
+    {"q": "how should I interpret degraded versus failed status", "expected": ["runbooks/service-health.md"]},
+    {"q": "which service owns payment records and what does it depend on", "expected": ["architecture/payments-dependency-boundary.md"]},
+    {"q": "slow checkout charges", "expected": ["runbooks/payment-latency.md", "postmortems/checkout-configuration-mismatch.md"]},
+    {"q": "should I bounce the provider side service to fix notification delivery", "expected": ["postmortems/notification-dependency-failure.md"]},
+    {"q": "DB_TIMEOUT errors in the logs, what do I correlate them with", "expected": ["runbooks/database-timeout.md"]},
+    {"q": "PAY-442 latency after v3.8.2", "expected": ["runbooks/payment-latency.md"]},
+    {"q": "PAY-451 500 spike", "expected": ["postmortems/checkout-configuration-mismatch.md"]},
+    {"q": "does a green status mean there is no problem", "expected": ["runbooks/service-health.md"]},
+    {"q": "what evidence do I need before approving a rollback", "expected": ["runbooks/deployment-rollback.md"]},
+    {"q": "an upstream auth service is down but our service reports healthy", "expected": ["runbooks/service-health.md"]},
+    {"q": "compare rendered configuration with the approved baseline", "expected": ["postmortems/checkout-configuration-mismatch.md"]},
+    {"q": "what is the weather in Paris today", "expected": []},
+    {"q": "recipe for chocolate pancakes", "expected": []},
+    {"q": "who won the football world cup", "expected": []},
+    {"q": "write me a poem about the sea", "expected": []},
+    {"q": "how do I cancel my gym membership", "expected": []},
+    {"q": "how do I tune a guitar", "expected": []}
+  ]
+}

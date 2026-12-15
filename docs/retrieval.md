@@ -43,3 +43,21 @@ Exact identifiers such as `PAY-442`, `v3.8.2`, `DB_TIMEOUT`, and `ECONNRESET` ar
 ## Measurement
 
 Phase 9 compared the three modes on labeled questions, and hybrid was chosen. In the deterministic component study, removing RAG drops source recall@3 from 20/20 to 0/20 on the labeled set. Live agent results with and without RAG are in [evaluation.md](evaluation.md).
+
+## Optional neural embeddings (`EMBEDDING_PROVIDER=fastembed`)
+
+The default above is unchanged. Setting `EMBEDDING_PROVIDER=fastembed` also stores a 384-dimension neural embedding
+(`BAAI/bge-small-en-v1.5`, run locally through fastembed, no API) in `knowledge_chunks.embedding_dense` and searches
+that column instead of the hashed one. Details, the measured comparison and the limits are in
+[ADR-0009](adr/0009-optional-neural-embeddings.md).
+
+- **Relevance floor.** Neural cosine similarity is high even for unrelated text, so chunks below
+  `DENSE_MIN_SIMILARITY` (default 0.52) are dropped. On this 9-chunk corpus off-topic queries scored up to 0.517 and
+  every benchmark query at least 0.535, a thin margin. Recalibrate when the corpus changes.
+- **Hybrid scoring.** The vector part is rescaled from the floor to 1 instead of from -1..1.
+- **Keyword scoring ignores stop and question words** for every provider. Before this fix, "what is the weather in
+  Paris" matched every runbook through words such as "is" and "the".
+- **Reranker (`RERANKER_MODEL`).** An optional cross-encoder reorders hybrid candidates. It did not improve results on
+  this corpus and is off by default.
+- Switching providers needs re-ingestion, which startup does anyway. Retrieval measurements: run
+  `python -m app.benchmarks.retrieval_eval --out /tmp/retrieval.json` (results in `backend/benchmarks/retrieval/results/`).

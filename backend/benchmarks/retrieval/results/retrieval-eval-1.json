@@ -1,0 +1,847 @@
+{
+  "hashed": {
+    "hit@1": 0.688,
+    "hit@3": 0.812,
+    "mrr": 0.75,
+    "off_topic_returns_nothing": 0.0,
+    "in_scope_queries": 16,
+    "off_topic_queries": 6,
+    "details": [
+      {
+        "q": "card charges take forever to go through",
+        "returned": []
+      },
+      {
+        "q": "connections to the database are piling up and timing out",
+        "returned": [
+          "runbooks/database-timeout.md",
+          "runbooks/payment-latency.md",
+          "architecture/payments-dependency-boundary.md"
+        ]
+      },
+      {
+        "q": "when is it safe to revert to the previous release",
+        "returned": [
+          "runbooks/payment-latency.md",
+          "runbooks/deployment-rollback.md",
+          "postmortems/checkout-configuration-mismatch.md"
+        ]
+      },
+      {
+        "q": "the 500s began right after a release changed a gateway setting",
+        "returned": [
+          "runbooks/payment-latency.md",
+          "runbooks/deployment-rollback.md",
+          "runbooks/database-timeout.md"
+        ]
+      },
+      {
+        "q": "emails are not going out because the mail provider refuses connections",
+        "returned": [
+          "postmortems/notification-dependency-failure.md",
+          "runbooks/payment-latency.md",
+          "runbooks/database-timeout.md"
+        ]
+      },
+      {
+        "q": "how should I interpret degraded versus failed status",
+        "returned": [
+          "runbooks/service-health.md",
+          "postmortems/notification-dependency-failure.md",
+          "architecture/payments-dependency-boundary.md"
+        ]
+      },
+      {
+        "q": "which service owns payment records and what does it depend on",
+        "returned": [
+          "architecture/payments-dependency-boundary.md",
+          "runbooks/service-health.md",
+          "runbooks/payment-latency.md"
+        ]
+      },
+      {
+        "q": "slow checkout charges",
+        "returned": [
+          "postmortems/checkout-configuration-mismatch.md",
+          "runbooks/database-timeout.md"
+        ]
+      },
+      {
+        "q": "should I bounce the provider side service to fix notification delivery",
+        "returned": [
+          "postmortems/notification-dependency-failure.md",
+          "runbooks/service-health.md",
+          "runbooks/database-timeout.md"
+        ]
+      },
+      {
+        "q": "DB_TIMEOUT errors in the logs, what do I correlate them with",
+        "returned": [
+          "architecture/payments-dependency-boundary.md",
+          "runbooks/database-timeout.md",
+          "runbooks/payment-latency.md"
+        ]
+      },
+      {
+        "q": "PAY-442 latency after v3.8.2",
+        "returned": [
+          "runbooks/payment-latency.md",
+          "runbooks/deployment-rollback.md",
+          "postmortems/checkout-configuration-mismatch.md"
+        ]
+      },
+      {
+        "q": "PAY-451 500 spike",
+        "returned": [
+          "postmortems/checkout-configuration-mismatch.md",
+          "postmortems/notification-dependency-failure.md",
+          "runbooks/payment-latency.md"
+        ]
+      },
+      {
+        "q": "does a green status mean there is no problem",
+        "returned": [
+          "runbooks/payment-latency.md"
+        ]
+      },
+      {
+        "q": "what evidence do I need before approving a rollback",
+        "returned": [
+          "runbooks/deployment-rollback.md",
+          "runbooks/payment-latency.md",
+          "architecture/payments-dependency-boundary.md"
+        ]
+      },
+      {
+        "q": "an upstream auth service is down but our service reports healthy",
+        "returned": [
+          "runbooks/service-health.md",
+          "architecture/payments-dependency-boundary.md",
+          "postmortems/notification-dependency-failure.md"
+        ]
+      },
+      {
+        "q": "compare rendered configuration with the approved baseline",
+        "returned": [
+          "postmortems/checkout-configuration-mismatch.md",
+          "runbooks/payment-latency.md",
+          "runbooks/payment-latency.md"
+        ]
+      },
+      {
+        "q": "what is the weather in Paris today",
+        "returned": [
+          "runbooks/deployment-rollback.md",
+          "runbooks/service-health.md",
+          "runbooks/payment-latency.md"
+        ]
+      },
+      {
+        "q": "recipe for chocolate pancakes",
+        "returned": [
+          "postmortems/notification-dependency-failure.md",
+          "runbooks/database-timeout.md",
+          "runbooks/deployment-rollback.md"
+        ]
+      },
+      {
+        "q": "who won the football world cup",
+        "returned": [
+          "postmortems/checkout-configuration-mismatch.md",
+          "postmortems/notification-dependency-failure.md",
+          "runbooks/database-timeout.md"
+        ]
+      },
+      {
+        "q": "write me a poem about the sea",
+        "returned": [
+          "postmortems/checkout-configuration-mismatch.md",
+          "runbooks/service-health.md",
+          "runbooks/deployment-rollback.md"
+        ]
+      },
+      {
+        "q": "how do I cancel my gym membership",
+        "returned": [
+          "runbooks/service-health.md",
+          "runbooks/deployment-rollback.md"
+        ]
+      },
+      {
+        "q": "how do I tune a guitar",
+        "returned": [
+          "runbooks/service-health.md",
+          "runbooks/payment-latency.md",
+          "postmortems/notification-dependency-failure.md"
+        ]
+      }
+    ]
+  },
+  "hashed-semantic-only": {
+    "hit@1": 0.688,
+    "hit@3": 0.812,
+    "mrr": 0.75,
+    "off_topic_returns_nothing": 0.0,
+    "in_scope_queries": 16,
+    "off_topic_queries": 6,
+    "details": [
+      {
+        "q": "card charges take forever to go through",
+        "returned": [
+          "postmortems/notification-dependency-failure.md",
+          "runbooks/payment-latency.md",
+          "runbooks/service-health.md"
+        ]
+      },
+      {
+        "q": "connections to the database are piling up and timing out",
+        "returned": [
+          "runbooks/database-timeout.md",
+          "runbooks/payment-latency.md",
+          "postmortems/notification-dependency-failure.md"
+        ]
+      },
+      {
+        "q": "when is it safe to revert to the previous release",
+        "returned": [
+          "postmortems/checkout-configuration-mismatch.md",
+          "postmortems/notification-dependency-failure.md",
+          "architecture/payments-dependency-boundary.md"
+        ]
+      },
+      {
+        "q": "the 500s began right after a release changed a gateway setting",
+        "returned": [
+          "runbooks/payment-latency.md",
+          "runbooks/deployment-rollback.md",
+          "runbooks/database-timeout.md"
+        ]
+      },
+      {
+        "q": "emails are not going out because the mail provider refuses connections",
+        "returned": [
+          "postmortems/notification-dependency-failure.md",
+          "runbooks/payment-latency.md",
+          "runbooks/database-timeout.md"
+        ]
+      },
+      {
+        "q": "how should I interpret degraded versus failed status",
+        "returned": [
+          "runbooks/service-health.md",
+          "runbooks/deployment-rollback.md",
+          "runbooks/payment-latency.md"
+        ]
+      },
+      {
+        "q": "which service owns payment records and what does it depend on",
+        "returned": [
+          "architecture/payments-dependency-boundary.md",
+          "runbooks/service-health.md",
+          "runbooks/deployment-rollback.md"
+        ]
+      },
+      {
+        "q": "slow checkout charges",
+        "returned": [
+          "runbooks/database-timeout.md",
+          "postmortems/checkout-configuration-mismatch.md",
+          "runbooks/payment-latency.md"
+        ]
+      },
+      {
+        "q": "should I bounce the provider side service to fix notification delivery",
+        "returned": [
+          "postmortems/notification-dependency-failure.md",
+          "runbooks/service-health.md",
+          "runbooks/database-timeout.md"
+        ]
+      },
+      {
+        "q": "DB_TIMEOUT errors in the logs, what do I correlate them with",
+        "returned": [
+          "runbooks/database-timeout.md",
+          "runbooks/payment-latency.md",
+          "runbooks/payment-latency.md"
+        ]
+      },
+      {
+        "q": "PAY-442 latency after v3.8.2",
+        "returned": [
+          "runbooks/payment-latency.md",
+          "postmortems/checkout-configuration-mismatch.md",
+          "architecture/payments-dependency-boundary.md"
+        ]
+      },
+      {
+        "q": "PAY-451 500 spike",
+        "returned": [
+          "postmortems/checkout-configuration-mismatch.md",
+          "postmortems/notification-dependency-failure.md",
+          "runbooks/payment-latency.md"
+        ]
+      },
+      {
+        "q": "does a green status mean there is no problem",
+        "returned": [
+          "postmortems/checkout-configuration-mismatch.md",
+          "runbooks/payment-latency.md",
+          "runbooks/database-timeout.md"
+        ]
+      },
+      {
+        "q": "what evidence do I need before approving a rollback",
+        "returned": [
+          "runbooks/deployment-rollback.md",
+          "runbooks/payment-latency.md",
+          "runbooks/service-health.md"
+        ]
+      },
+      {
+        "q": "an upstream auth service is down but our service reports healthy",
+        "returned": [
+          "runbooks/service-health.md",
+          "runbooks/database-timeout.md",
+          "architecture/payments-dependency-boundary.md"
+        ]
+      },
+      {
+        "q": "compare rendered configuration with the approved baseline",
+        "returned": [
+          "postmortems/checkout-configuration-mismatch.md",
+          "runbooks/payment-latency.md",
+          "runbooks/payment-latency.md"
+        ]
+      },
+      {
+        "q": "what is the weather in Paris today",
+        "returned": [
+          "runbooks/deployment-rollback.md",
+          "runbooks/service-health.md",
+          "runbooks/payment-latency.md"
+        ]
+      },
+      {
+        "q": "recipe for chocolate pancakes",
+        "returned": [
+          "postmortems/notification-dependency-failure.md",
+          "runbooks/database-timeout.md",
+          "runbooks/deployment-rollback.md"
+        ]
+      },
+      {
+        "q": "who won the football world cup",
+        "returned": [
+          "postmortems/checkout-configuration-mismatch.md",
+          "postmortems/notification-dependency-failure.md",
+          "runbooks/database-timeout.md"
+        ]
+      },
+      {
+        "q": "write me a poem about the sea",
+        "returned": [
+          "postmortems/checkout-configuration-mismatch.md",
+          "runbooks/service-health.md",
+          "runbooks/deployment-rollback.md"
+        ]
+      },
+      {
+        "q": "how do I cancel my gym membership",
+        "returned": [
+          "runbooks/service-health.md",
+          "runbooks/deployment-rollback.md",
+          "runbooks/payment-latency.md"
+        ]
+      },
+      {
+        "q": "how do I tune a guitar",
+        "returned": [
+          "runbooks/service-health.md",
+          "runbooks/payment-latency.md",
+          "postmortems/notification-dependency-failure.md"
+        ]
+      }
+    ]
+  },
+  "dense": {
+    "hit@1": 0.938,
+    "hit@3": 1.0,
+    "mrr": 0.969,
+    "off_topic_returns_nothing": 1.0,
+    "in_scope_queries": 16,
+    "off_topic_queries": 6,
+    "details": [
+      {
+        "q": "card charges take forever to go through",
+        "returned": [
+          "runbooks/payment-latency.md",
+          "architecture/payments-dependency-boundary.md",
+          "postmortems/checkout-configuration-mismatch.md"
+        ]
+      },
+      {
+        "q": "connections to the database are piling up and timing out",
+        "returned": [
+          "runbooks/database-timeout.md",
+          "runbooks/payment-latency.md",
+          "architecture/payments-dependency-boundary.md"
+        ]
+      },
+      {
+        "q": "when is it safe to revert to the previous release",
+        "returned": [
+          "runbooks/deployment-rollback.md",
+          "runbooks/payment-latency.md",
+          "postmortems/checkout-configuration-mismatch.md"
+        ]
+      },
+      {
+        "q": "the 500s began right after a release changed a gateway setting",
+        "returned": [
+          "postmortems/checkout-configuration-mismatch.md",
+          "runbooks/deployment-rollback.md",
+          "runbooks/payment-latency.md"
+        ]
+      },
+      {
+        "q": "emails are not going out because the mail provider refuses connections",
+        "returned": [
+          "postmortems/notification-dependency-failure.md",
+          "runbooks/database-timeout.md",
+          "runbooks/database-timeout.md"
+        ]
+      },
+      {
+        "q": "how should I interpret degraded versus failed status",
+        "returned": [
+          "runbooks/service-health.md",
+          "postmortems/notification-dependency-failure.md",
+          "architecture/payments-dependency-boundary.md"
+        ]
+      },
+      {
+        "q": "which service owns payment records and what does it depend on",
+        "returned": [
+          "architecture/payments-dependency-boundary.md",
+          "runbooks/payment-latency.md",
+          "runbooks/service-health.md"
+        ]
+      },
+      {
+        "q": "slow checkout charges",
+        "returned": [
+          "postmortems/checkout-configuration-mismatch.md",
+          "runbooks/payment-latency.md",
+          "runbooks/database-timeout.md"
+        ]
+      },
+      {
+        "q": "should I bounce the provider side service to fix notification delivery",
+        "returned": [
+          "postmortems/notification-dependency-failure.md",
+          "runbooks/payment-latency.md",
+          "architecture/payments-dependency-boundary.md"
+        ]
+      },
+      {
+        "q": "DB_TIMEOUT errors in the logs, what do I correlate them with",
+        "returned": [
+          "runbooks/database-timeout.md",
+          "architecture/payments-dependency-boundary.md",
+          "runbooks/payment-latency.md"
+        ]
+      },
+      {
+        "q": "PAY-442 latency after v3.8.2",
+        "returned": [
+          "runbooks/payment-latency.md",
+          "runbooks/deployment-rollback.md",
+          "postmortems/checkout-configuration-mismatch.md"
+        ]
+      },
+      {
+        "q": "PAY-451 500 spike",
+        "returned": [
+          "postmortems/checkout-configuration-mismatch.md",
+          "runbooks/payment-latency.md"
+        ]
+      },
+      {
+        "q": "does a green status mean there is no problem",
+        "returned": [
+          "runbooks/payment-latency.md",
+          "runbooks/service-health.md",
+          "runbooks/deployment-rollback.md"
+        ]
+      },
+      {
+        "q": "what evidence do I need before approving a rollback",
+        "returned": [
+          "runbooks/deployment-rollback.md",
+          "runbooks/payment-latency.md",
+          "architecture/payments-dependency-boundary.md"
+        ]
+      },
+      {
+        "q": "an upstream auth service is down but our service reports healthy",
+        "returned": [
+          "runbooks/service-health.md",
+          "runbooks/database-timeout.md",
+          "architecture/payments-dependency-boundary.md"
+        ]
+      },
+      {
+        "q": "compare rendered configuration with the approved baseline",
+        "returned": [
+          "postmortems/checkout-configuration-mismatch.md",
+          "runbooks/payment-latency.md",
+          "runbooks/payment-latency.md"
+        ]
+      },
+      {
+        "q": "what is the weather in Paris today",
+        "returned": []
+      },
+      {
+        "q": "recipe for chocolate pancakes",
+        "returned": []
+      },
+      {
+        "q": "who won the football world cup",
+        "returned": []
+      },
+      {
+        "q": "write me a poem about the sea",
+        "returned": []
+      },
+      {
+        "q": "how do I cancel my gym membership",
+        "returned": []
+      },
+      {
+        "q": "how do I tune a guitar",
+        "returned": []
+      }
+    ]
+  },
+  "dense-semantic-only": {
+    "hit@1": 1.0,
+    "hit@3": 1.0,
+    "mrr": 1.0,
+    "off_topic_returns_nothing": 1.0,
+    "in_scope_queries": 16,
+    "off_topic_queries": 6,
+    "details": [
+      {
+        "q": "card charges take forever to go through",
+        "returned": [
+          "runbooks/payment-latency.md",
+          "architecture/payments-dependency-boundary.md",
+          "postmortems/checkout-configuration-mismatch.md"
+        ]
+      },
+      {
+        "q": "connections to the database are piling up and timing out",
+        "returned": [
+          "runbooks/database-timeout.md",
+          "runbooks/payment-latency.md",
+          "architecture/payments-dependency-boundary.md"
+        ]
+      },
+      {
+        "q": "when is it safe to revert to the previous release",
+        "returned": [
+          "runbooks/deployment-rollback.md",
+          "runbooks/payment-latency.md",
+          "postmortems/checkout-configuration-mismatch.md"
+        ]
+      },
+      {
+        "q": "the 500s began right after a release changed a gateway setting",
+        "returned": [
+          "postmortems/checkout-configuration-mismatch.md"
+        ]
+      },
+      {
+        "q": "emails are not going out because the mail provider refuses connections",
+        "returned": [
+          "postmortems/notification-dependency-failure.md",
+          "runbooks/database-timeout.md",
+          "runbooks/database-timeout.md"
+        ]
+      },
+      {
+        "q": "how should I interpret degraded versus failed status",
+        "returned": [
+          "runbooks/service-health.md",
+          "runbooks/deployment-rollback.md",
+          "postmortems/notification-dependency-failure.md"
+        ]
+      },
+      {
+        "q": "which service owns payment records and what does it depend on",
+        "returned": [
+          "architecture/payments-dependency-boundary.md",
+          "runbooks/payment-latency.md",
+          "runbooks/database-timeout.md"
+        ]
+      },
+      {
+        "q": "slow checkout charges",
+        "returned": [
+          "runbooks/payment-latency.md",
+          "postmortems/checkout-configuration-mismatch.md",
+          "runbooks/database-timeout.md"
+        ]
+      },
+      {
+        "q": "should I bounce the provider side service to fix notification delivery",
+        "returned": [
+          "postmortems/notification-dependency-failure.md",
+          "runbooks/database-timeout.md",
+          "runbooks/payment-latency.md"
+        ]
+      },
+      {
+        "q": "DB_TIMEOUT errors in the logs, what do I correlate them with",
+        "returned": [
+          "runbooks/database-timeout.md",
+          "runbooks/payment-latency.md",
+          "postmortems/checkout-configuration-mismatch.md"
+        ]
+      },
+      {
+        "q": "PAY-442 latency after v3.8.2",
+        "returned": [
+          "runbooks/payment-latency.md",
+          "postmortems/checkout-configuration-mismatch.md",
+          "runbooks/database-timeout.md"
+        ]
+      },
+      {
+        "q": "PAY-451 500 spike",
+        "returned": [
+          "postmortems/checkout-configuration-mismatch.md",
+          "runbooks/payment-latency.md"
+        ]
+      },
+      {
+        "q": "does a green status mean there is no problem",
+        "returned": [
+          "runbooks/service-health.md",
+          "runbooks/deployment-rollback.md",
+          "postmortems/checkout-configuration-mismatch.md"
+        ]
+      },
+      {
+        "q": "what evidence do I need before approving a rollback",
+        "returned": [
+          "runbooks/deployment-rollback.md",
+          "runbooks/payment-latency.md",
+          "architecture/payments-dependency-boundary.md"
+        ]
+      },
+      {
+        "q": "an upstream auth service is down but our service reports healthy",
+        "returned": [
+          "runbooks/service-health.md",
+          "runbooks/database-timeout.md",
+          "runbooks/database-timeout.md"
+        ]
+      },
+      {
+        "q": "compare rendered configuration with the approved baseline",
+        "returned": [
+          "postmortems/checkout-configuration-mismatch.md",
+          "runbooks/deployment-rollback.md",
+          "runbooks/payment-latency.md"
+        ]
+      },
+      {
+        "q": "what is the weather in Paris today",
+        "returned": []
+      },
+      {
+        "q": "recipe for chocolate pancakes",
+        "returned": []
+      },
+      {
+        "q": "who won the football world cup",
+        "returned": []
+      },
+      {
+        "q": "write me a poem about the sea",
+        "returned": []
+      },
+      {
+        "q": "how do I cancel my gym membership",
+        "returned": []
+      },
+      {
+        "q": "how do I tune a guitar",
+        "returned": []
+      }
+    ]
+  },
+  "dense+rerank": {
+    "hit@1": 0.938,
+    "hit@3": 1.0,
+    "mrr": 0.958,
+    "off_topic_returns_nothing": 1.0,
+    "in_scope_queries": 16,
+    "off_topic_queries": 6,
+    "details": [
+      {
+        "q": "card charges take forever to go through",
+        "returned": [
+          "architecture/payments-dependency-boundary.md",
+          "postmortems/checkout-configuration-mismatch.md",
+          "runbooks/payment-latency.md"
+        ]
+      },
+      {
+        "q": "connections to the database are piling up and timing out",
+        "returned": [
+          "runbooks/database-timeout.md",
+          "architecture/payments-dependency-boundary.md",
+          "runbooks/payment-latency.md"
+        ]
+      },
+      {
+        "q": "when is it safe to revert to the previous release",
+        "returned": [
+          "runbooks/deployment-rollback.md",
+          "postmortems/notification-dependency-failure.md",
+          "runbooks/payment-latency.md"
+        ]
+      },
+      {
+        "q": "the 500s began right after a release changed a gateway setting",
+        "returned": [
+          "postmortems/checkout-configuration-mismatch.md",
+          "runbooks/deployment-rollback.md",
+          "runbooks/payment-latency.md"
+        ]
+      },
+      {
+        "q": "emails are not going out because the mail provider refuses connections",
+        "returned": [
+          "postmortems/notification-dependency-failure.md",
+          "runbooks/database-timeout.md",
+          "runbooks/database-timeout.md"
+        ]
+      },
+      {
+        "q": "how should I interpret degraded versus failed status",
+        "returned": [
+          "runbooks/service-health.md",
+          "postmortems/notification-dependency-failure.md",
+          "runbooks/database-timeout.md"
+        ]
+      },
+      {
+        "q": "which service owns payment records and what does it depend on",
+        "returned": [
+          "architecture/payments-dependency-boundary.md",
+          "runbooks/payment-latency.md",
+          "runbooks/service-health.md"
+        ]
+      },
+      {
+        "q": "slow checkout charges",
+        "returned": [
+          "postmortems/checkout-configuration-mismatch.md",
+          "runbooks/payment-latency.md",
+          "runbooks/database-timeout.md"
+        ]
+      },
+      {
+        "q": "should I bounce the provider side service to fix notification delivery",
+        "returned": [
+          "postmortems/notification-dependency-failure.md",
+          "runbooks/database-timeout.md",
+          "runbooks/database-timeout.md"
+        ]
+      },
+      {
+        "q": "DB_TIMEOUT errors in the logs, what do I correlate them with",
+        "returned": [
+          "runbooks/database-timeout.md",
+          "architecture/payments-dependency-boundary.md",
+          "runbooks/payment-latency.md"
+        ]
+      },
+      {
+        "q": "PAY-442 latency after v3.8.2",
+        "returned": [
+          "runbooks/payment-latency.md",
+          "postmortems/checkout-configuration-mismatch.md",
+          "architecture/payments-dependency-boundary.md"
+        ]
+      },
+      {
+        "q": "PAY-451 500 spike",
+        "returned": [
+          "postmortems/checkout-configuration-mismatch.md",
+          "runbooks/payment-latency.md"
+        ]
+      },
+      {
+        "q": "does a green status mean there is no problem",
+        "returned": [
+          "runbooks/service-health.md",
+          "runbooks/payment-latency.md",
+          "runbooks/deployment-rollback.md"
+        ]
+      },
+      {
+        "q": "what evidence do I need before approving a rollback",
+        "returned": [
+          "runbooks/deployment-rollback.md",
+          "runbooks/payment-latency.md",
+          "postmortems/checkout-configuration-mismatch.md"
+        ]
+      },
+      {
+        "q": "an upstream auth service is down but our service reports healthy",
+        "returned": [
+          "runbooks/service-health.md",
+          "postmortems/notification-dependency-failure.md",
+          "runbooks/database-timeout.md"
+        ]
+      },
+      {
+        "q": "compare rendered configuration with the approved baseline",
+        "returned": [
+          "postmortems/checkout-configuration-mismatch.md",
+          "runbooks/payment-latency.md",
+          "runbooks/payment-latency.md"
+        ]
+      },
+      {
+        "q": "what is the weather in Paris today",
+        "returned": []
+      },
+      {
+        "q": "recipe for chocolate pancakes",
+        "returned": []
+      },
+      {
+        "q": "who won the football world cup",
+        "returned": []
+      },
+      {
+        "q": "write me a poem about the sea",
+        "returned": []
+      },
+      {
+        "q": "how do I cancel my gym membership",
+        "returned": []
+      },
+      {
+        "q": "how do I tune a guitar",
+        "returned": []
+      }
+    ]
+  }
+}
