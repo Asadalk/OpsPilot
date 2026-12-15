@@ -24,6 +24,9 @@ class Settings:
     # Which model backs the agent and task extraction: "groq", "gemini", or "mock" (offline,
     # deterministic; used for the keyless demo and failure injection).
     llm_provider: str = os.getenv("LLM_PROVIDER", "groq").strip().lower()
+    # How evidence is gathered: "model" (the model picks tools), "fixed" (fixed sequence, model only
+    # diagnoses) or "hybrid" (fixed core checks, model digs further only if evidence is weak or conflicting).
+    agent_mode: str = os.getenv("AGENT_MODE", "model").strip().lower()
     mock_llm_mode: str = os.getenv("MOCK_LLM_MODE", "normal").strip().lower()
     groq_api_key: str = os.getenv("GROQ_API_KEY", "")
     groq_model: str = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")

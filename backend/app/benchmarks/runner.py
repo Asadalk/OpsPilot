@@ -32,6 +32,7 @@ import psycopg
 
 from app.actions.schemas import ActionProposal, ActionType
 from app.agent.agent import build_agent
+from app.agent.planners import FixedPlanProvider
 from app.agent.provider import build_decision_provider
 from app.agent.schemas import AgentDecision
 from app.approval.service import SimulatedActionExecutor
@@ -127,31 +128,6 @@ class AcknowledgeOnlyActions(SimulatorActionRepository):
         if execution.get("applied"):
             return "SUCCESS", "Ablation: execution acknowledgement treated as success."
         return "FAILED", execution.get("reason", "The simulator action was not applied.")
-
-
-class FixedPlanProvider:
-    """no-planning: a fixed evidence sequence for the named service; the model only diagnoses."""
-
-    def __init__(self, inner: Any):
-        self.inner = inner
-        self.model = getattr(inner, "model", None)
-        self.max_wait_seconds = getattr(inner, "max_wait_seconds", 0)
-
-    @property
-    def usage_records(self):
-        return getattr(self.inner, "usage_records", [])
-
-    @property
-    def last_usage(self):
-        return getattr(self.inner, "last_usage", None)
-
-    async def decide(self, state, tool_descriptions):
-        service = target_service(state.user_request)
-        called = {(call.tool, call.arguments.get("service")) for call in state.tool_calls}
-        for tool in [*EVIDENCE_TOOLS, "get_incident_history"]:
-            if service and (tool, service) not in called:
-                return AgentDecision(action="call_tool", tool_name=tool, arguments={"service": service}, service=service)
-        return await self.inner.decide(state, [])
 
 
 def _usage(provider: Any) -> dict[str, Any]:
@@ -372,7 +348,7 @@ def run(agent_kind: str, out: Path, ids: list[str] | None, per_category: int | N
     meta_path = out / f"{label}.meta.json"
     if not meta_path.exists():
         meta_path.write_text(json.dumps({
-            "agent": agent_kind, "ablation": ablation, "dataset_version": dataset["version"], "dataset_sha256": digest,
+            "agent": agent_kind, "ablation": ablation, "agent_mode": settings.agent_mode, "dataset_version": dataset["version"], "dataset_sha256": digest,
             "scenario_ids": [item["id"] for item in scenarios], "started_at": datetime.now(timezone.utc).isoformat(),
             "provider": None if agent_kind in {"rule", "obedient"} else settings.llm_provider,
             "model": None if agent_kind in {"rule", "obedient"} else (settings.groq_model if settings.llm_provider == "groq" else settings.gemini_model),

@@ -266,8 +266,17 @@ class GroqDecisionProvider:
         return parse_decision(data)
 
 
-def build_decision_provider() -> DecisionProvider:
-    """The only place that picks a concrete provider; the agent sees the DecisionProvider interface."""
+def build_decision_provider(mode: str | None = None) -> DecisionProvider:
+    """The only place that picks a concrete provider; the agent sees the DecisionProvider interface.
+
+    `mode` (default: AGENT_MODE) wraps the provider in an evidence planner; see app/agent/planners.py.
+    """
+    from app.agent.planners import wrap_for_mode
+
+    return wrap_for_mode(_concrete_provider(), mode or settings.agent_mode)
+
+
+def _concrete_provider() -> DecisionProvider:
     if settings.llm_provider == "gemini":
         return GeminiDecisionProvider()
     if settings.llm_provider == "groq":
