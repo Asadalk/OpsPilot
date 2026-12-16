@@ -72,11 +72,13 @@ What this says:
   weaknesses, not noise, and are left unfixed because the agent was frozen before the held-out runs.
 - Cost figures use $0.15 and $0.60 per million input and output tokens (verify against the provider's price).
 
-## Independently written set (10 incidents, written by someone who had not seen the agent)
+## DEV-2: the outside-authored set (10 incidents), now a development set
 
 The held-out set above was still written by the same person as the agent. To answer "you wrote your own test", an
 outside author wrote 10 incidents from a plain-language brief (services, logs, metrics, the correct fix and the trap),
-without seeing the agent, its prompts or any other scenario. They are in
+without seeing the agent, its prompts or any other scenario. **These 10 have now been seen and will guide fixes, so they are
+a development set (DEV-2), not a test and not held-out.** A fresh set that nobody has tuned against is the test (below, once run).
+They are in
 `backend/benchmarks/opsbench/independent/` (`incidents.txt` as written, `scenarios.json` as encoded, SHA-256
 `9d75ad55...`), committed before any run. The encoding is mechanical and its rules are fixed in `build_dataset.py`
 (for example, "restart X" becomes a crash fault on X that a restart clears). Two runs per system, nothing changed afterwards.
@@ -121,7 +123,7 @@ mock fallback are built for a live model and were tested against the blocked-mod
 
 ## Limitations
 
-- The v2 and held-out labels and worlds were written by the developer; the independent set (above) was not, and it scored far lower. Fixed and hybrid score well partly because the worlds were designed
+- The v2 and held-out labels and worlds were written by the developer; DEV-2 (above) was not, and it scored far lower. Fixed and hybrid score well partly because the worlds were designed
   around the same five evidence tools; the fixed plan finds the service with a regex and keyword table tuned to these
   worlds, not a real service catalogue.
 - Scores are term matching, not semantic grading; one model and provider; the simulated reviewer approves every
