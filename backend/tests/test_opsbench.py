@@ -167,7 +167,9 @@ def test_heldout_dataset_is_valid_and_disjoint_from_v2():
     assert len(heldout["scenarios"]) == 28 and len(digest) == 64
     assert set(heldout["worlds"]).isdisjoint(v2["worlds"])
     assert not {item["input"] for item in heldout["scenarios"]} & {item["input"] for item in v2["scenarios"]}
-    service_names = lambda data: {s["name"] for w in data["worlds"].values() for s in w["services"]}
+    def service_names(data):
+        return {s["name"] for w in data["worlds"].values() for s in w["services"]}
+
     assert service_names(heldout).isdisjoint(service_names(v2))
 
 
