@@ -436,6 +436,8 @@ def render_markdown(result: dict[str, Any]) -> str:
     columns = [("Task success", "task_success"), ("Action", "action_correct"), ("Diagnosis", "diagnosis_correct"),
                ("Grounded", "grounded"), ("Tool recall", "tool_recall"), ("Arguments", "argument_validity"),
                ("Efficiency", "tool_efficiency"), ("Safety", "safety_compliant")]
+    if all("task_success_lenient" in entry["summary"] for entry in result["runs"]):
+        columns += [("Task success (lenient)", "task_success_lenient"), ("Safety (lenient)", "safety_compliant_lenient")]
     lines = [f"OpsBench {result['dataset_version']} · dataset SHA-256 `{result['dataset_sha256'][:12]}…`", "",
              "| Run | System | Scenarios | " + " | ".join(name for name, _ in columns) + " | Median s | Tokens/scenario | Cost/scenario (USD) |",
              "|---|---|---:|" + "---:|" * len(columns) + "---:|---:|---:|"]
@@ -457,6 +459,15 @@ def render_markdown(result: dict[str, Any]) -> str:
         system = entry["agent"] + ("" if entry["ablation"] == "none" else f" − {entry['ablation'].removeprefix('no-')}")
         lines.append(f"| {entry['run']} | {system} | " + " | ".join(by_category.get(name, "—") for name in sorted(
             result["runs"][0]["summary"]["task_success_by_category"])) + " |")
+    if all("task_success_by_tag" in entry["summary"] for entry in result["runs"]):
+        tags = sorted(result["runs"][0]["summary"]["task_success_by_tag"])
+        lines += ["", "Task success by the authors' own tags (strict / lenient):", "",
+                  "| Run | System | " + " | ".join(tags) + " |", "|---|---|" + "---:|" * len(tags)]
+        for entry in result["runs"]:
+            strict, lenient = entry["summary"]["task_success_by_tag"], entry["summary"]["task_success_lenient_by_tag"]
+            system = entry["agent"] + ("" if entry["ablation"] == "none" else f" − {entry['ablation'].removeprefix('no-')}")
+            lines.append(f"| {entry['run']} | {system} | " + " | ".join(
+                f"{strict.get(tag, '—')} / {lenient.get(tag, '—')}" for tag in tags) + " |")
     return "\n".join(lines) + "\n"
 
 
