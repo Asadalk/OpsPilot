@@ -24,6 +24,17 @@ class Settings:
     # Which model backs the agent and task extraction: "groq", "gemini", or "mock" (offline,
     # deterministic; used for the keyless demo and failure injection).
     llm_provider: str = os.getenv("LLM_PROVIDER", "groq").strip().lower()
+    # How evidence is gathered: "model" (the model picks tools), "fixed" (fixed sequence, model only
+    # diagnoses) or "hybrid" (fixed core checks, model digs further only if evidence is weak or conflicting).
+    agent_mode: str = os.getenv("AGENT_MODE", "model").strip().lower()
+    # Retrieval embeddings: "hashed" (default; 128-d hashed bag of words, no model) or "fastembed" (384-d neural
+    # model run locally on CPU). The optional reranker rescoring the top candidates is off when empty.
+    embedding_provider: str = os.getenv("EMBEDDING_PROVIDER", "hashed").strip().lower()
+    embedding_model: str = os.getenv("EMBEDDING_MODEL", "BAAI/bge-small-en-v1.5")
+    reranker_model: str = os.getenv("RERANKER_MODEL", "").strip()
+    # Dense cosine similarity is high even for unrelated text, so a floor is needed to keep "no relevant
+    # knowledge" returning nothing (calibrated on the corpus; see docs/retrieval.md).
+    dense_min_similarity: float = float(os.getenv("DENSE_MIN_SIMILARITY", "0.52"))
     mock_llm_mode: str = os.getenv("MOCK_LLM_MODE", "normal").strip().lower()
     groq_api_key: str = os.getenv("GROQ_API_KEY", "")
     groq_model: str = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")

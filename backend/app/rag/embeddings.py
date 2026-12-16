@@ -53,3 +53,32 @@ def embed_text(text: str) -> list[float]:
 
 def vector_literal(vector: list[float]) -> str:
     return "[" + ",".join(str(value) for value in vector) + "]"
+
+# ---- Optional neural embeddings (EMBEDDING_PROVIDER=fastembed) and reranker (RERANKER_MODEL) ----------
+# fastembed runs ONNX models on the CPU: no API key, no per-call cost, no network after the first download
+# (the Docker image downloads the models at build time). See docs/adr/0009-optional-neural-embeddings.md.
+DENSE_DIMENSIONS = 384
+QUERY_PREFIX = "Represent this sentence for searching relevant passages: "  # bge retrieval convention
+_models: dict[str, object] = {}
+
+
+def _model(kind: str, name: str):
+    if (kind, name) not in _models:
+        if kind == "embed":
+            from fastembed import TextEmbedding
+            _models[(kind, name)] = TextEmbedding(name)
+        else:
+            from fastembed.rerank.cross_encoder import TextCrossEncoder
+            _models[(kind, name)] = TextCrossEncoder(name)
+    return _models[(kind, name)]
+
+
+def embed_dense(texts: list[str], model_name: str, *, query: bool = False) -> list[list[float]]:
+    prefix = QUERY_PREFIX if query else ""
+    return [[round(float(value), 8) for value in vector]
+            for vector in _model("embed", model_name).embed([prefix + text for text in texts])]
+
+
+def rerank(query: str, texts: list[str], model_name: str) -> list[float]:
+    """Cross-encoder relevance scores (higher is more relevant), in the order of `texts`."""
+    return [float(score) for score in _model("rerank", model_name).rerank(query, texts)]

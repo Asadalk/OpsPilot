@@ -7,3 +7,4 @@ pytest>=8.3,<9.0
 httpx>=0.27,<1.0
 psycopg[binary]==3.2.10
 PyJWT==2.10.1
+fastembed>=0.7,<1.0
