@@ -186,8 +186,10 @@ def test_restart_is_verified_and_resolves_flagship_incident(database_path):
     operator = UserPrincipal(username="operator", role="operator")
     state = asyncio.run(agent.investigate("Investigate the payments latency incident and restore service if the evidence supports it.", operator))
     assert state.diagnosis.startswith("Payments latency is elevated")
-    assert len(state.tool_calls) == 2
-    assert state.tool_results[-1]["result"]["metrics"][0]["value"] == 1842.0
+    # The scripted provider read health and metrics, then proposed a restart; the evidence gate
+    # added the missing logs check before accepting that proposal.
+    assert [call.tool for call in state.tool_calls] == ["get_service_health", "get_metrics", "search_logs"]
+    assert state.tool_results[1]["result"]["metrics"][0]["value"] == 1842.0
 
     approved = agent.approval_service.decide(state.approval.id, "approved", REVIEWER, "Restart approved")
     result = approved.execution_result
