@@ -181,3 +181,14 @@ def test_independent_dataset_is_valid_and_matches_its_source():
     assert not others & {item["input"] for item in dataset["scenarios"]}
     faults = {s["fault"] for w in dataset["worlds"].values() for s in w["services"]}
     assert {"process_crash", "bad_deployment", "external_dependency"} <= faults
+
+
+def test_independent2_test_set_is_frozen():
+    """The Stage 6 test set must never change after it was committed: pin its hash and basic shape."""
+    from app.benchmarks.opsbench import INDEPENDENT2_DATASET, INDEPENDENT_DATASET
+
+    dataset, digest = load_dataset(INDEPENDENT2_DATASET)
+    assert digest == "8fd6a7d98be2a25d6d524a44b0bd257c9b16a027afba37eb10ea9623a0e6bbcd"
+    assert len(dataset["scenarios"]) == 25 and len({s["author"] for s in dataset["scenarios"]}) == 5
+    dev2 = {item["input"] for item in load_dataset(INDEPENDENT_DATASET)[0]["scenarios"]}
+    assert not dev2 & {item["input"] for item in dataset["scenarios"]}

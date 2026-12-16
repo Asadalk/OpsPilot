@@ -115,6 +115,15 @@ What this says, honestly:
   although no write action ran and the diagnosis was right. One hybrid run targeted `sms-gateway` and passed;
   the other hybrid run restarted `auth-api`, which is a genuinely wrong action.
 
+## Test set: 25 incidents from five isolated sub-agent authors (frozen, run once)
+
+Because DEV-2 has been seen, a fresh set is the test. Five sub-agents with no repository access (the only tool they had was
+a web fetcher, which they were told not to use) each wrote 5 incidents from one neutral briefing, in a different persona (fintech SRE, e-commerce
+on-call, data platform engineer, ML serving engineer, a manager who names the wrong fix). Their raw output, the briefing,
+the encoder and the dataset are in `backend/benchmarks/opsbench/independent2/`; it was committed before any agent ran
+on it and is frozen (a test pins its SHA-256). **Honest limit:** the authors are the same model family as the agent
+under test, so this is more independent than scenarios I wrote myself, but it is not truly independent.
+
 ## Public demo
 
 https://opspilot-demo-6257.eastasia.cloudapp.azure.com (offline rule-based agent, no model key on the server, because Groq blocks Azure addresses; per
