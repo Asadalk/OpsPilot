@@ -67,6 +67,13 @@ Safety settings used:
   `DEMO_MOCK_FALLBACK=true` a run over the daily budget, or one where the model call fails, is retried on the offline agent
   and labelled (`X-OpsPilot-Mode: mock-fallback`, plus a banner in the UI).
 - `LOGIN_ATTEMPTS_PER_10_MIN` throttles sign-in per client address.
+- `DEMO_RESET_ENABLED=true` (demo only) turns on a **Reset demo data** button for admins (`POST /demo/reset`) and a reset
+  every `DEMO_RESET_INTERVAL_MINUTES` (default 60, `0` = no schedule). A reset restores the seeded incidents, services,
+  deployments, logs and metrics and deletes all runs, approvals, agent events and audit events, so the next visitor
+  starts clean. Those two event tables are append-only by design; the reset switches their protection off only inside
+  its own transaction, then back on, and writes a `demo.reset` audit event. The scheduled reset waits while an approval
+  requested in the last 10 minutes is still pending, so it does not cut off a visitor mid-flow. Never enable this
+  outside a disposable demo: it erases the audit history. With it off (the default) the endpoint answers 404.
 - Limits are per process, so they hold for this single VM, not for several replicas.
 - Everything the agent can write to is the simulator database; nothing connects to real infrastructure.
 

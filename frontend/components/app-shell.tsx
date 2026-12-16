@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Activity, ArrowUpRight, Bell, Boxes, ClipboardCheck, Gauge, LogOut, ShieldCheck, Siren } from "lucide-react";
+import { Activity, ArrowUpRight, Bell, Boxes, ClipboardCheck, Gauge, LogOut, RotateCcw, ShieldCheck, Siren } from "lucide-react";
 import { api, getSession } from "@/lib/opspilot";
 
 const nav = [
@@ -16,7 +16,9 @@ const nav = [
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<{ username: string; role: string } | null>(null);
   const [customer, setCustomer] = useState<string | null>(null);
-  const [mode, setMode] = useState<{ llm_provider: string; agent_mode: string; mock_fallback: boolean; runs_per_hour_per_user: number | null; live_runs_per_day: number | null } | null>(null);
+  const [mode, setMode] = useState<{ llm_provider: string; agent_mode: string; mock_fallback: boolean; runs_per_hour_per_user: number | null; live_runs_per_day: number | null; demo_reset?: boolean; demo_reset_interval_minutes?: number | null } | null>(null);
+  const [resetting, setResetting] = useState(false);
+  const [resetNote, setResetNote] = useState<string | null>(null);
   useEffect(() => { api<NonNullable<typeof mode>>("/mode", {}, false).then(setMode).catch(() => setMode(null)); }, []);
   useEffect(() => { api<{ name: string }>("/customer", {}, false).then((data) => setCustomer(data.name)).catch(() => setCustomer(null)); }, []);
   useEffect(() => {
@@ -35,6 +37,19 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     window.dispatchEvent(new Event("opspilot-session"));
   }
 
+  async function resetDemo() {
+    if (!window.confirm("Reset the demo? This restores the seeded incidents and services and clears all runs, approvals and the audit history.")) return;
+    setResetting(true);
+    setResetNote(null);
+    try {
+      await api("/demo/reset", { method: "POST" });
+      window.location.assign("/incidents");
+    } catch (error) {
+      setResetNote(error instanceof Error ? error.message : "Reset failed");
+      setResetting(false);
+    }
+  }
+
   return (
     <div className="min-h-screen bg-[#f5f7fa]">
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-[248px] flex-col border-r border-slate-200 bg-white lg:flex">
@@ -49,6 +64,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
         </div>
         <div className="mt-auto border-t border-slate-100 p-4">
+          {mode?.demo_reset && session?.role === "admin" && <div className="mb-3">
+            <button onClick={resetDemo} disabled={resetting} className="nav-link w-full text-left text-slate-500 disabled:opacity-50"><RotateCcw size={16} /><span>{resetting ? "Resetting…" : "Reset demo data"}</span></button>
+            {mode.demo_reset_interval_minutes ? <p className="px-3 text-[11px] text-slate-400">Also resets by itself every {mode.demo_reset_interval_minutes} min.</p> : null}
+            {resetNote && <p role="alert" className="px-3 text-[11px] text-rose-600">{resetNote}</p>}
+          </div>}
           <Link href="/tasks/new" className="nav-link text-slate-500"><ArrowUpRight size={16} /><span>Task extraction</span></Link>
           <div className="mt-4 flex items-center gap-3 rounded-xl bg-slate-50 p-3">
             <div className="grid h-8 w-8 place-items-center rounded-full bg-[#dce7f5] text-xs font-bold uppercase text-[#24466e]">{session?.username.slice(0, 1) ?? "?"}</div>
