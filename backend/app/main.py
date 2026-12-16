@@ -1,9 +1,10 @@
 from contextlib import asynccontextmanager
+import asyncio
 import logging
 import json
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes.tasks import build_task_router
@@ -15,8 +16,11 @@ from app.api.routes.audit import build_audit_router
 from app.agent.agent import build_agent
 from app.agent.provider import build_decision_provider
 from app.core.config import check_deployment_settings, settings
+from app.auth.dependencies import get_current_user
+from app.auth.schemas import UserPrincipal
 from app.core.customer import load_customer_config
 from app.db.database import init_db
+from app.demo.reset import reset_demo_data, run_scheduled_resets
 from app.db.repositories import TaskRepository
 from app.db.simulator import SimulatorRepository
 from app.rag.ingest import ingest_directory
@@ -42,7 +46,14 @@ async def lifespan(_: FastAPI):
     if settings.knowledge_dir:
         count = ingest_directory(Path(settings.knowledge_dir), settings.database_url)
         logging.getLogger("uvicorn.error").info("Ingested %d knowledge documents from %s", count, settings.knowledge_dir)
-    yield
+    reset_task = None
+    if settings.demo_reset_enabled and settings.demo_reset_interval_minutes > 0:
+        reset_task = asyncio.create_task(run_scheduled_resets(settings.database_url, settings.demo_reset_interval_minutes))
+    try:
+        yield
+    finally:
+        if reset_task:
+            reset_task.cancel()
 
 
 app = FastAPI(title="Ops Pilot API", version="1.0.0", lifespan=lifespan)
@@ -68,7 +79,20 @@ async def mode() -> dict[str, object]:
     return {"llm_provider": settings.llm_provider, "agent_mode": settings.agent_mode,
             "mock_fallback": fallback_agent is not None, "environment": settings.environment,
             "runs_per_hour_per_user": settings.demo_runs_per_hour_per_user or None,
-            "live_runs_per_day": settings.demo_live_runs_per_day or None}
+            "live_runs_per_day": settings.demo_live_runs_per_day or None,
+            "demo_reset": settings.demo_reset_enabled,
+            "demo_reset_interval_minutes": (settings.demo_reset_interval_minutes or None) if settings.demo_reset_enabled else None}
+
+
+@app.post("/demo/reset")
+async def reset_demo(principal: UserPrincipal = Depends(get_current_user)) -> dict[str, object]:
+    """Admin only, and only where DEMO_RESET_ENABLED is set: restore the seeded simulator state."""
+    if not settings.demo_reset_enabled:
+        raise HTTPException(status_code=404, detail="Not found")
+    if principal.role != "admin":
+        raise HTTPException(status_code=403, detail="Only an admin can reset the demo data")
+    counts = await asyncio.to_thread(reset_demo_data, settings.database_url, principal.username)
+    return {"status": "reset", **counts}
 
 
 @app.get("/customer")

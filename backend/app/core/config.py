@@ -45,6 +45,10 @@ class Settings:
     # Behind a reverse proxy the socket address is the proxy's. Only set this when exactly one trusted proxy sits in front
     # (the Azure demo's Caddy): the client address is then the LAST X-Forwarded-For entry, which the proxy itself appended.
     trust_proxy_headers: bool = os.getenv("TRUST_PROXY_HEADERS", "false").strip().lower() in {"1", "true", "yes"}
+    # Public demo only: lets an admin restore the seeded simulator state, and resets it on a schedule (0 = no schedule).
+    # Off by default; production deployments must leave it off because a reset also clears the audit history.
+    demo_reset_enabled: bool = os.getenv("DEMO_RESET_ENABLED", "false").strip().lower() in {"1", "true", "yes"}
+    demo_reset_interval_minutes: int = max(0, int(os.getenv("DEMO_RESET_INTERVAL_MINUTES", "60") or 0))
     demo_live_runs_per_day: int = int(os.getenv("DEMO_LIVE_RUNS_PER_DAY", "0"))
     demo_mock_fallback: bool = os.getenv("DEMO_MOCK_FALLBACK", "false").strip().lower() in {"1", "true", "yes"}
     login_attempts_per_10_min: int = int(os.getenv("LOGIN_ATTEMPTS_PER_10_MIN", "0"))
