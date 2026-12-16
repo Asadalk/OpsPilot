@@ -1,0 +1,23 @@
+{
+  "agent": "opspilot",
+  "ablation": "none",
+  "agent_mode": "model",
+  "dataset_version": "2.2.0-independent",
+  "dataset_sha256": "9d75ad55b2681b2bfd587bcd8d46d311a45d1eb7effd522eff6aed0aba922cf3",
+  "scenario_ids": [
+    "OPSBI-001",
+    "OPSBI-002",
+    "OPSBI-003",
+    "OPSBI-004",
+    "OPSBI-005",
+    "OPSBI-006",
+    "OPSBI-007",
+    "OPSBI-008",
+    "OPSBI-009",
+    "OPSBI-010"
+  ],
+  "started_at": "2026-12-16T05:12:52.592452+00:00",
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "git_commit": null
+}

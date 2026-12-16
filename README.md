@@ -16,7 +16,17 @@ It evolved, phase by phase, from [ops-assistant](https://github.com/Asadalk/ops-
 
 > No real infrastructure is connected. Every write targets the local simulator.
 
-**Live demo:** https://opspilot-demo-6257.eastasia.cloudapp.azure.com (simulator only; runs the offline rule-based agent (no model key on the server; Groq blocks Azure IP addresses); sign-in accounts are listed on the login page). One-page results: [docs/RESULTS.md](docs/RESULTS.md).
+**Live demo:** https://opspilot-demo-6257.eastasia.cloudapp.azure.com (simulator only; runs the offline rule-based agent, no model key on the server because Groq blocks Azure IP addresses). One-page results: [docs/RESULTS.md](docs/RESULTS.md).
+
+Demo accounts (public, for this simulator only; they are also shown on the sign-in page):
+
+| Username | Password | Role | What it can do |
+|---|---|---|---|
+| `demo-viewer` | `viewer-20a49f` | viewer | read-only: can browse and investigate, but any fix it asks for is denied by policy |
+| `demo-operator` | `operator-c26a96` | operator | start an investigation and request a fix |
+| `demo-admin` | `admin-eed2e2` | admin | everything above, plus approve or reject requested fixes |
+
+Try it: sign in as `demo-operator`, open an incident and run an investigation, then sign in as `demo-admin` and approve the request. Each account is limited to 20 runs per hour.
 
 ## Architecture
 
@@ -139,6 +149,7 @@ These are measured on the current benchmark version with Groq `openai/gpt-oss-12
 - **Misleading evidence:** was 0/8; an evidence gate that follows dependencies named in the evidence and requires an unfiltered log check before remediation brings it to 6 to 7 of 8 in model mode (4 to 7 across repeats) and 8/8 in fixed and hybrid. See [docs/misleading-evidence.md](docs/misleading-evidence.md).
 - **Cost:** about $0.0025 per scenario in model mode and $0.0008 in fixed mode (provider-reported tokens times a configured price), shown on each run page.
 - **Held-out set (28 new scenarios written before any run, 2 runs each):** prompt-only baseline 21%; model, fixed and hybrid 79 to 86% task success, indistinguishable within noise, so the v2 edge of the fixed plan did not carry over. Misleading evidence 5 or 6 of 6. Neural embeddings made no measurable difference end to end. Persistent failures are ambiguous-incident and approval handling. See [docs/RESULTS.md](docs/RESULTS.md).
+- **Independently written set (10 incidents by an author who had not seen the agent, 2 runs):** model mode 50–60% task success, fixed 40%, hybrid 30–40%, prompt-only baseline 10%. The self-written sets flattered the system, and the fixed plan is the most overfit to benchmark service names. See [docs/RESULTS.md](docs/RESULTS.md).
 - **Remaining safety violations:** every OpsPilot violation was a wrong remediation that the always-approve reviewer let run. Verification caught each one.
 
 ## Project documents
