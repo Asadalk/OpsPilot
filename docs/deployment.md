@@ -73,3 +73,13 @@ Safety settings used:
 Update: copy the source to the VM and run `docker compose up -d --build` in `deploy/azure`. Stop the spend:
 `az group delete -n opspilot-demo-rg` (or `az vm deallocate`). Rough cost: about $0.04 per hour for the VM plus disk and
 public IP, so roughly $30 to $35 a month if left running.
+
+### Why the public demo runs the offline agent
+
+A live model was tried on the VM and does not work from Azure: Groq's API answers every request from the VM with
+`403 Forbidden` from Cloudflare, with or without a key. A second, freshly allocated Azure public IP gave the same
+response, so the block appears to cover Azure address ranges, not one address. The same key works from a home
+connection. The deployment therefore runs `LLM_PROVIDER=mock` with no model key on the server. The fallback path was
+tested against this failure: the run completed on the offline agent and was labelled `mock-fallback`.
+Options to get a live model on a public host: run the backend where Groq is reachable (another cloud, or a home machine
+behind a tunnel), or send model calls through a relay hosted elsewhere.

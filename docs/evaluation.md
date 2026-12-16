@@ -241,3 +241,12 @@ The runs below were priced afterwards from the per-call token counts stored in t
 
 Fixed mode costs about a third of model mode because the model no longer spends calls choosing evidence tools. The prices
 are an assumption; the token counts are measured.
+
+### Held-out set and second runs (stage 4 and 5)
+
+Run directories: `backend/benchmarks/opsbench/heldout/results/h_*` (28 scenarios, dataset SHA-256 `9e480625…`),
+`v2/results/f2_*` (second fixed and hybrid runs) and `v2/results/e_*` (hashed against neural embeddings). The tables and
+analysis are in [RESULTS.md](RESULTS.md); the scenarios were committed before any run and the agent was not changed
+afterwards. Provider limits: the key was blocked for spend at least twice. The first time invalidated `f_hybrid_b` and
+`f_fixed_b`, which were re-run in full as `f2_*` (the invalid directories are kept, marked `incomplete`/invalid). The second
+time cost one held-out row (`h_fixed_b`, OPSBH-001: infrastructure error, counted as a failure).

@@ -58,3 +58,21 @@ PyTorch. Alternatives: a hosted embedding API (adds a key, cost and a network de
 
 - The image grows by roughly 250 MB (onnxruntime 78 MB, models 151 MB, dependencies); the final image is 960 MB. This applies even when the option is off.
 - Switching providers requires re-ingesting knowledge; startup ingestion already does that on every start.
+
+## Result: end-to-end effect on the agent (added after the live runs)
+
+Model mode, same code, only `EMBEDDING_PROVIDER` changed (`backend/benchmarks/opsbench/v2/results/e_*`,
+`heldout/results/h_dense_model_*`):
+
+| Set | Embeddings | Task success | Diagnosis |
+|---|---|---:|---:|
+| v2 (100) | hashed, 1 run | 88% | 86% |
+| v2 (100) | neural, 2 runs | 88% / 84% | 87% / 85% |
+| held-out (28) | hashed, 2 runs | 82% / 86% | 86% / 79% |
+| held-out (28) | neural, 2 runs | 82% / 79% | 82% / 86% |
+
+No measurable benefit: every difference is inside run-to-run noise, and the neural runs are not better on any
+metric. The retrieval gain on the labelled query set (hit@1 0.69 to 0.94) is real, but the corpus is seven documents
+and the agent already finds the right runbook with hashed vectors on these scenarios. The decision stands: keep the
+option, leave it off by default, since it adds about 150 MB of model files and 78 MB of runtime to the image for no
+measured outcome gain. It becomes worth enabling if the knowledge base grows and paraphrased queries matter.

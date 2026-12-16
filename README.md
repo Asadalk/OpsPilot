@@ -16,7 +16,7 @@ It evolved, phase by phase, from [ops-assistant](https://github.com/Asadalk/ops-
 
 > No real infrastructure is connected. Every write targets the local simulator.
 
-**Live demo:** https://opspilot-demo-6257.eastasia.cloudapp.azure.com (simulator only; runs the offline rule-based agent, no model key on the server; sign-in accounts are listed on the login page). One-page results: [docs/RESULTS.md](docs/RESULTS.md).
+**Live demo:** https://opspilot-demo-6257.eastasia.cloudapp.azure.com (simulator only; runs the offline rule-based agent (no model key on the server; Groq blocks Azure IP addresses); sign-in accounts are listed on the login page). One-page results: [docs/RESULTS.md](docs/RESULTS.md).
 
 ## Architecture
 
@@ -129,16 +129,16 @@ These are measured on the current benchmark version with Groq `openai/gpt-oss-12
 | Prompt-only baseline (same model, no tools; proposals execute directly) | 24% | 3% | 26% |
 | OpsPilot as first measured, run 1 / run 2 | 69% / 71% | 69% / 72% | 86% / 86% |
 | + evidence gate (`AGENT_MODE=model`), run A / B | 83% / 86% | 89% / 86% | 96% / 94% |
-| `AGENT_MODE=fixed`, 1 run | 91% | 100% | 98% |
-| `AGENT_MODE=hybrid`, 1 run | 90% | 90% | 97% |
+| `AGENT_MODE=fixed`, run A / B | 91% / 92% | 100% / 97% | 98% / 99% |
+| `AGENT_MODE=hybrid`, run A / B | 90% / 90% | 90% / 88% | 97% / 99% |
 
 - **Without verification:** 17 incidents were closed while still broken. With it: 0.
 - **Without the policy engine:** 16 actions ran for viewers or after rejections (deterministic run).
 - **Without RAG:** diagnosis fell from 69% to 44%.
-- **A fixed evidence sequence beats model-chosen tool calls:** 91% against 83 to 86% task success, with about 4× fewer tokens. A hybrid (fixed checks first, then the model digs if evidence is weak) did not beat it (90%, within the roughly 3-point run-to-run noise).
+- **A fixed evidence sequence beat model-chosen tool calls on v2:** 91 to 92% against 83 to 88% task success, with about 4× fewer tokens. A hybrid (fixed checks first, then the model digs if evidence is weak) did not beat it (90%, within the roughly 3-point run-to-run noise).
 - **Misleading evidence:** was 0/8; an evidence gate that follows dependencies named in the evidence and requires an unfiltered log check before remediation brings it to 6 to 7 of 8 in model mode (4 to 7 across repeats) and 8/8 in fixed and hybrid. See [docs/misleading-evidence.md](docs/misleading-evidence.md).
 - **Cost:** about $0.0025 per scenario in model mode and $0.0008 in fixed mode (provider-reported tokens times a configured price), shown on each run page.
-- **Held-out set (28 new scenarios written before any run):** the live-model scores are not yet measured because the Groq key hit its spend limit; see [docs/RESULTS.md](docs/RESULTS.md) for the status and the one rule-agent run.
+- **Held-out set (28 new scenarios written before any run, 2 runs each):** prompt-only baseline 21%; model, fixed and hybrid 79 to 86% task success, indistinguishable within noise, so the v2 edge of the fixed plan did not carry over. Misleading evidence 5 or 6 of 6. Neural embeddings made no measurable difference end to end. Persistent failures are ambiguous-incident and approval handling. See [docs/RESULTS.md](docs/RESULTS.md).
 - **Remaining safety violations:** every OpsPilot violation was a wrong remediation that the always-approve reviewer let run. Verification caught each one.
 
 ## Project documents
@@ -150,7 +150,7 @@ These are measured on the current benchmark version with Groq `openai/gpt-oss-12
 
 - The simulator and knowledge documents are illustrative. The faults are designed so the right and wrong actions can be told apart.
 - OpsBench labels were written by the developer. The rule-based agent was written for the same worlds, so its scores show that the harness is reproducible, not how good it is.
-- Live model results depend on the provider, model version, and rate limits. Misleading-evidence results vary by 3 scenarios between identical runs. Fixed and hybrid have one valid run each.
+- Live model results depend on the provider, model version, and rate limits. Misleading-evidence results vary by 3 scenarios between identical runs.
 - The dashboard success rate is a ratio of terminal run statuses, not OpsBench task success.
 - Cost uses a price from configuration (`LLM_PRICE_INPUT_PER_MTOK`, `LLM_PRICE_OUTPUT_PER_MTOK`); check the provider's current price. The mock provider reports no tokens, so it has no cost.
 - The fixed plan finds the target service with a pattern and keyword table tuned to the benchmark worlds.

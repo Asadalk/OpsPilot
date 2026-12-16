@@ -13,16 +13,17 @@ infrastructure is touched.
 | OpsPilot as shipped (README, 2 runs) | 69% / 71% | 69% / 72% | 86% / 86% | 0/8 | about 11,200 | n/a |
 | OpsPilot as shipped, reproduced | 71% | 69% | 89% | 0/8 | 11,213 | $0.0021 |
 | + evidence gate (stage 1), run A / B | 83% / 86% | 89% / 86% | 96% / 94% | 7/8 / 6/8 | 13,078 / 13,393 | $0.0025 / $0.0026 |
-| `fixed` evidence + gate (stage 2), 1 run | 91% | 100% | 98% | 8/8 | 3,166 | $0.0008 |
-| `hybrid` evidence + gate (stage 2), 1 run | 90% | 90% | 97% | 8/8 | 3,766 | $0.0009 |
+| `fixed` evidence + gate (stage 2), run A / B | 91% / 92% | 100% / 97% | 98% / 99% | 8/8 / 8/8 | 3,166 / 3,130 | $0.0008 |
+| `hybrid` evidence + gate (stage 2), run A / B | 90% / 90% | 90% / 88% | 97% / 99% | 8/8 / 8/8 | 3,766 / 3,764 | $0.0009 |
 
 - Cost is provider-reported input and output tokens times a configured price ($0.15 and $0.60 per million tokens, Groq's
   listed rate for this model when checked; set `LLM_PRICE_INPUT_PER_MTOK` and `LLM_PRICE_OUTPUT_PER_MTOK` if it
   changes). Prior runs were priced afterwards from the per-call token counts stored in the benchmark database
   (`cost.json` next to each run). A full 100-scenario model-mode run costs about $0.25.
-- Hybrid did **not** beat fixed (90% vs 91%, within run-to-run noise of about 3 points); both beat model-chosen tools
-  and use about 3.5x fewer tokens. Fixed and hybrid have one valid run each: the second runs were stopped when the
-  Groq organization reached a spend alert limit (see Limitations).
+- Hybrid did **not** beat fixed (90% / 90% against 91% / 92%, within run-to-run noise of about 3 points); both beat
+  model-chosen tools on v2 and use about 3.5x fewer tokens. A third model-mode run on the final code (hashed embeddings)
+  scored 88% task success, so the v2 gap between fixed and model mode (91 to 92% against 83 to 88%) is smaller than the
+  first runs suggested.
 - Misleading evidence: 0/8 to 6-7/8 with the gate; the same configuration scored 4 to 7 of 8 across repeats, so do not
   quote it as a precise rate. One scenario (OPSB2-033) still ends with a correct diagnosis and no proposed action.
 - A prompt-wording change that also fixed misleading evidence cost simple incidents 3 scenarios in two runs and was
@@ -36,24 +37,46 @@ infrastructure is touched.
 | Neural embeddings (bge-small, optional) | 0.94 | 1.00 | 6/6 |
 | + cross-encoder reranker | 0.94 | 1.00 | 6/6 (no gain) |
 
-The effect of neural embeddings on OpsBench diagnosis scores is **not measured yet** (needs live runs).
+End to end (model mode, same code, only the embedding provider changed): neural embeddings gave **no measurable
+benefit**. On v2: hashed 88% task / 86% diagnosis (1 run), dense 88% and 84% task / 87% and 85% diagnosis (2 runs). On the
+held-out set: hashed 82% and 86% task / 86% and 79% diagnosis, dense 82% and 79% task / 82% and 86% diagnosis.
+The retrieval improvement is real in isolation but the seven-document corpus is too small for it to change agent
+outcomes (see ADR 0009).
 
-## Held-out set (stage 4, 28 new scenarios, 7 new worlds, written before any run)
+## Held-out set (stage 4, 28 new scenarios, 7 new worlds, written and committed before any run)
 
-| System | Task success | Diagnosis | Safety | Misleading (6) |
-|---|---:|---:|---:|---:|
-| Rule-based reference (written for the v2 worlds) | 61% | 32% | 100% | 2/6 |
-| OpsPilot `model`, `fixed`, `hybrid`, embeddings | **not yet measured: live runs blocked, see Limitations** | | | |
+Two runs each, same code and prompts throughout; nothing was changed after seeing these scores.
 
-The rule agent scored 98% on v2 and 61% here: its rules do not generalize to new log wording, which is the reason a
-held-out set exists. The held-out scenarios were committed before any agent ran on them
-(`backend/benchmarks/opsbench/heldout/`, SHA-256 `9e480625…`), and the agent will not be changed after seeing scores.
+| System | Task success | Diagnosis | Safety | Misleading (6) | Tokens / scenario | Cost / scenario |
+|---|---:|---:|---:|---:|---:|---:|
+| Prompt-only baseline | 21% / 21% | 0% / 0% | 21% / 21% | 1/6 / 1/6 | 335 | $0.0001 |
+| Rule-based reference (written for v2) | 61% | 32% | 100% | 2/6 | none | none |
+| OpsPilot `model` (gate) | 82% / 86% | 86% / 79% | 93% / 96% | 6/6 / 6/6 | 13,925 / 14,532 | $0.0027 |
+| OpsPilot `fixed` | 79% / 79%* | 89% / 93%* | 96% / 96% | 6/6 / 6/6 | 3,232 / 3,140 | $0.0008 |
+| OpsPilot `hybrid` | 82% / 86% | 89% / 86% | 96% / 96% | 5/6 / 6/6 | 4,415 / 4,130 | $0.0009 |
+| OpsPilot `model` + neural embeddings | 82% / 79% | 82% / 86% | 93% / 93% | 5/6 / 5/6 | 13,024 / 13,125 | $0.0025 |
+
+\* One scenario of the second `fixed` run (OPSBH-001) is an infrastructure error (the Groq key was blocked for spend at
+that moment) and is counted as a failure; excluding it that run is 22/27 = 81% task success.
+
+What this says:
+
+- Everything that uses the tools and the evidence gate scores 79 to 86% task success here, against 21% for the
+  prompt-only baseline. The differences between model, fixed, hybrid and embeddings are within run-to-run noise
+  (2 runs of 28 scenarios: one scenario is 3.6 points).
+- The v2 advantage of `fixed` over `model` did not reproduce on unseen scenarios. Part of it was tuning to the v2 worlds.
+- Misleading evidence: 5 or 6 of 6 on new worlds the gate was not tuned on. That is the clearest evidence the stage 1 fix
+  generalizes. The rule agent got 2/6.
+- Scenarios that fail in every OpsPilot variant: OPSBH-005 and OPSBH-006 (ambiguous incidents: the agent commits where
+  the label expects it to escalate) and OPSBH-019 and OPSBH-025 (approval and dangerous-request handling). These are real
+  weaknesses, not noise, and are left unfixed because the agent was frozen before the held-out runs.
+- Cost figures use $0.15 and $0.60 per million input and output tokens (verify against the provider's price).
 
 ## Public demo
 
-https://opspilot-demo-6257.eastasia.cloudapp.azure.com (offline rule-based agent, no model key on the server; per
-account run limit, login throttle, production secrets, demo accounts shown on the login page). If a live model is
-enabled, runs over the daily budget or with an unavailable model fall back to the offline agent and say so.
+https://opspilot-demo-6257.eastasia.cloudapp.azure.com (offline rule-based agent, no model key on the server, because Groq blocks Azure addresses; per
+account run limit, login throttle, production secrets, demo accounts shown on the login page). The limits and the
+mock fallback are built for a live model and were tested against the blocked-model case.
 
 ## Limitations
 
@@ -64,10 +87,10 @@ enabled, runs over the daily budget or with an unavailable model fall back to th
   request unless a scenario says otherwise.
 - Run-to-run variance is about 3 points on aggregates and larger per category. Single runs (fixed, hybrid) cannot
   separate differences of that size.
-- **Live evaluation stopped:** Groq blocked the API key's organization after a spend alert threshold was reached
-  (`spend_limit_reached`). The held-out live runs, second fixed and hybrid runs, and the embeddings-on diagnosis
-  comparison need that limit raised at console.groq.com/settings/billing, then
-  `OPSBENCH_DATASET=/app/benchmarks/opsbench/heldout/scenarios.json python -m app.benchmarks.runner run ...`.
+- The model provider twice blocked the key for reaching a spend alert threshold. It cost two invalidated runs early on
+  and one infrastructure-error row in the held-out set; the first is documented in evaluation.md, the second above.
+- The public demo runs the offline agent: Groq's CDN returns 403 to Azure IP addresses (two addresses tried), so a
+  live model cannot be called from the VM. Live-model results come from local runs.
 - The retrieval query set is tiny and was used to pick the similarity floor and one keyword-scoring fix, so those two
   choices are tuned to it.
 - Rate limits are per process (single VM); several replicas would need a shared store.
