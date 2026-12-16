@@ -31,6 +31,15 @@ class SimulatorRepository:
         except psycopg.Error as exc:
             raise SimulatorRepositoryError from exc
 
+    def list_services(self) -> list[dict]:
+        """Registered services with their current state (names and states only)."""
+        try:
+            with get_connection(self.database_url) as connection:
+                rows = connection.execute("SELECT name, current_state AS state FROM services ORDER BY name").fetchall()
+            return [dict(row) for row in rows]
+        except psycopg.Error as exc:
+            raise SimulatorRepositoryError from exc
+
     def get_health(self, service_id: int) -> dict:
         try:
             with get_connection(self.database_url) as connection:
