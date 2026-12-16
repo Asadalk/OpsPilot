@@ -18,7 +18,7 @@ It evolved, phase by phase, from [ops-assistant](https://github.com/Asadalk/ops-
 
 **Demo video (2 minutes, silent, captioned):** [Watch on YouTube](https://youtu.be/yJKdeFTsrZM)
 
-[![OpsPilot demo video](https://img.youtube.com/vi/yJKdeFTsrZM/hqdefault.jpg)](https://youtu.be/yJKdeFTsrZM)
+[![OpsPilot demo video](docs/images/demo-thumbnail.png)](https://youtu.be/yJKdeFTsrZM)
 
 **Live demo:** https://opspilot-demo-6257.eastasia.cloudapp.azure.com (simulator only; runs the offline rule-based agent, no model key on the server because Groq blocks Azure IP addresses). One-page results: [docs/RESULTS.md](docs/RESULTS.md).
 
