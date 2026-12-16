@@ -52,12 +52,12 @@ Two runs each, same code and prompts throughout; nothing was changed after seein
 | Prompt-only baseline | 21% / 21% | 0% / 0% | 21% / 21% | 1/6 / 1/6 | 335 | $0.0001 |
 | Rule-based reference (written for v2) | 61% | 32% | 100% | 2/6 | none | none |
 | OpsPilot `model` (gate) | 82% / 86% | 86% / 79% | 93% / 96% | 6/6 / 6/6 | 13,925 / 14,532 | $0.0027 |
-| OpsPilot `fixed` | 79% / 79%* | 89% / 93%* | 96% / 96% | 6/6 / 6/6 | 3,232 / 3,140 | $0.0008 |
+| OpsPilot `fixed` | 79% / 79% | 89% / 96% | 96% / 96% | 6/6 / 6/6 | 3,232 / 3,140 | $0.0008 |
 | OpsPilot `hybrid` | 82% / 86% | 89% / 86% | 96% / 96% | 5/6 / 6/6 | 4,415 / 4,130 | $0.0009 |
 | OpsPilot `model` + neural embeddings | 82% / 79% | 82% / 86% | 93% / 93% | 5/6 / 5/6 | 13,024 / 13,125 | $0.0025 |
 
-\* One scenario of the second `fixed` run (OPSBH-001) is an infrastructure error (the Groq key was blocked for spend at
-that moment) and is counted as a failure; excluding it that run is 22/27 = 81% task success.
+One scenario of the second `fixed` run (OPSBH-001) first hit a provider spend block (an infrastructure error); it was
+re-run after the limit was raised and is a genuine failure (diagnosed, no action proposed), so both runs have 0 infrastructure errors.
 
 What this says:
 
@@ -87,8 +87,8 @@ mock fallback are built for a live model and were tested against the blocked-mod
   request unless a scenario says otherwise.
 - Run-to-run variance is about 3 points on aggregates and larger per category. Single runs (fixed, hybrid) cannot
   separate differences of that size.
-- The model provider twice blocked the key for reaching a spend alert threshold. It cost two invalidated runs early on
-  and one infrastructure-error row in the held-out set; the first is documented in evaluation.md, the second above.
+- The model provider blocked the key for reaching a spend alert threshold more than once. This invalidated two v2 runs
+  early on (re-run in full) and cost one held-out row, which was re-run; see evaluation.md.
 - The public demo runs the offline agent: Groq's CDN returns 403 to Azure IP addresses (two addresses tried), so a
   live model cannot be called from the VM. Live-model results come from local runs.
 - The retrieval query set is tiny and was used to pick the similarity floor and one keyword-scoring fix, so those two

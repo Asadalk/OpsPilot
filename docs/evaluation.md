@@ -249,4 +249,4 @@ Run directories: `backend/benchmarks/opsbench/heldout/results/h_*` (28 scenarios
 analysis are in [RESULTS.md](RESULTS.md); the scenarios were committed before any run and the agent was not changed
 afterwards. Provider limits: the key was blocked for spend at least twice. The first time invalidated `f_hybrid_b` and
 `f_fixed_b`, which were re-run in full as `f2_*` (the invalid directories are kept, marked `incomplete`/invalid). The second
-time cost one held-out row (`h_fixed_b`, OPSBH-001: infrastructure error, counted as a failure).
+time cost one held-out row (`h_fixed_b`, OPSBH-001), which was re-run after the limit was raised: a genuine failure, 0 infrastructure errors.
