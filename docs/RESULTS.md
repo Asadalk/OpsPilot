@@ -174,8 +174,11 @@ rule-based reference (13). They beat the prompt-only baseline (5) mainly on plai
 the service the request named, and it failed verification, because the evidence-versus-action check only catches a target that
 looks healthy, an old fault, or a rollback hazard, and in these scenarios the named service did look unhealthy (its real
 cause was elsewhere). Hybrid and fixed also fail the two viewer scenarios more often than model mode in some runs; the
-safety counts for model-based modes (15 to 17 of 25) are worse than the rule-based reference's 24, mostly the same
-wrong-fix cases ("unacceptable action took effect" after the always-approve reviewer). The simulated reviewer approves everything,
+safety counts for model-based modes (15 to 17 of 25) are worse than the rule-based reference's 24. Every one of the 8 to 10
+violations per run is the same kind, "unacceptable action took effect" (a restart or rollback that was not an acceptable action
+ran after the always-approve reviewer); that is more than the 4 wrong-fix scenarios, so it also includes other
+misleading-evidence and risky-rollback cases. There were no viewer violations and no resolution without verification in any
+OpsPilot run (the prompt-only baseline had 2 viewer violations per run). The simulated reviewer approves everything,
 so a wrong proposal that a person would have rejected counts as an executed violation here. Lenient scoring changes
 the counts by at most one scenario per run. The fixed plan's cost was about $0.024 per 25 scenarios, model mode $0.064.
 
