@@ -33,3 +33,5 @@ class AgentRunTrace(BaseModel):
     started_at: datetime
     completed_at: datetime | None
     events: list[AgentEvent]
+    # Provider-reported tokens and the cost they imply (see app/pricing.py); None when no tokens were reported.
+    usage: dict[str, Any] | None = None

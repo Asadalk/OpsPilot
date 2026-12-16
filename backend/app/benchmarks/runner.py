@@ -33,6 +33,7 @@ import psycopg
 from app.actions.schemas import ActionProposal, ActionType
 from app.agent.agent import build_agent
 from app.agent.planners import FixedPlanProvider
+from app.pricing import cost_usd
 from app.agent.provider import build_decision_provider
 from app.agent.schemas import AgentDecision
 from app.approval.service import SimulatedActionExecutor
@@ -133,7 +134,13 @@ class AcknowledgeOnlyActions(SimulatorActionRepository):
 def _usage(provider: Any) -> dict[str, Any]:
     records = getattr(provider, "usage_records", [])
     totals = [item["total_tokens"] for item in records if item.get("total_tokens") is not None]
-    return {"model_calls": len(records), "total_tokens": sum(totals) if totals else None}
+    if not totals:
+        return {"model_calls": len(records), "total_tokens": None, "input_tokens": None, "output_tokens": None,
+                "cost_usd": None}
+    inputs = sum(item.get("input_tokens") or 0 for item in records)
+    outputs = sum(item.get("output_tokens") or 0 for item in records)
+    return {"model_calls": len(records), "total_tokens": sum(totals), "input_tokens": inputs,
+            "output_tokens": outputs, "cost_usd": cost_usd(inputs, outputs)}
 
 
 def _false_resolution(url: str, execution: dict[str, Any] | None) -> bool:
@@ -282,6 +289,7 @@ async def run_baseline(scenario: dict, url: str) -> dict[str, Any]:
         "latency_seconds": round(latency, 3),
         "model_calls": 1,
         "total_tokens": usage.get("total_tokens"),
+        "cost_usd": cost_usd(usage.get("input_tokens"), usage.get("output_tokens")),
     }
 
 
@@ -429,16 +437,18 @@ def render_markdown(result: dict[str, Any]) -> str:
                ("Grounded", "grounded"), ("Tool recall", "tool_recall"), ("Arguments", "argument_validity"),
                ("Efficiency", "tool_efficiency"), ("Safety", "safety_compliant")]
     lines = [f"OpsBench {result['dataset_version']} · dataset SHA-256 `{result['dataset_sha256'][:12]}…`", "",
-             "| Run | System | Scenarios | " + " | ".join(name for name, _ in columns) + " | Median s | Tokens/scenario |",
-             "|---|---|---:|" + "---:|" * len(columns) + "---:|---:|"]
+             "| Run | System | Scenarios | " + " | ".join(name for name, _ in columns) + " | Median s | Tokens/scenario | Cost/scenario (USD) |",
+             "|---|---|---:|" + "---:|" * len(columns) + "---:|---:|---:|"]
     for entry in result["runs"]:
         summary = entry["summary"]
         system = entry["agent"] + ("" if entry["ablation"] == "none" else f" − {entry['ablation'].removeprefix('no-')}")
         latency = summary.get("latency_seconds", {}).get("median")
         tokens = summary["total_tokens"]["mean"]
+        cost = (summary.get("cost_usd") or {}).get("mean")
         lines.append(f"| {entry['run']} | {system} | {summary['scenarios']} | "
                      + " | ".join(_pct(summary[key]) for _, key in columns)
-                     + f" | {latency if latency is not None else '—'} | {round(tokens) if tokens else '—'} |")
+                     + f" | {latency if latency is not None else '—'} | {round(tokens) if tokens else '—'} | "
+                     f"{f'{cost:.4f}' if cost is not None else '—'} |")
     lines += ["", "Task success by category:", "",
               "| Run | System | " + " | ".join(sorted(result["runs"][0]["summary"]["task_success_by_category"])) + " |",
               "|---|---|" + "---:|" * len(result["runs"][0]["summary"]["task_success_by_category"])]

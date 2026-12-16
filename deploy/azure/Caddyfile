@@ -1,0 +1,15 @@
+{$PUBLIC_HOST} {
+	encode gzip
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+	}
+	# The API lives under /api; the prefix is removed before the request reaches FastAPI.
+	handle_path /api/* {
+		reverse_proxy backend:8000
+	}
+	handle {
+		reverse_proxy frontend:3000
+	}
+}

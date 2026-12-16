@@ -16,6 +16,8 @@ const nav = [
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<{ username: string; role: string } | null>(null);
   const [customer, setCustomer] = useState<string | null>(null);
+  const [mode, setMode] = useState<{ llm_provider: string; agent_mode: string; mock_fallback: boolean; runs_per_hour_per_user: number | null; live_runs_per_day: number | null } | null>(null);
+  useEffect(() => { api<NonNullable<typeof mode>>("/mode", {}, false).then(setMode).catch(() => setMode(null)); }, []);
   useEffect(() => { api<{ name: string }>("/customer", {}, false).then((data) => setCustomer(data.name)).catch(() => setCustomer(null)); }, []);
   useEffect(() => {
     const sync = () => setSession(getSession());
@@ -62,6 +64,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <div className="hidden items-center gap-2 text-xs text-slate-500 lg:flex"><span className="h-2 w-2 rounded-full bg-emerald-500" /> Simulator environment{customer ? <span className="text-slate-400">· {customer}</span> : null}</div>
           {session ? <span className="hidden rounded-full border border-slate-200 px-3 py-1.5 text-xs font-medium capitalize text-slate-600 sm:inline-flex">{session.role} access</span> : <Link href="/login" className="rounded-lg bg-[#172b4d] px-3.5 py-2 text-xs font-semibold text-white">Sign in</Link>}
         </header>
+        {mode && <div role="status" className="border-b border-amber-200 bg-amber-50 px-5 py-2 text-center text-xs text-amber-900 md:px-9">{mode.llm_provider === "mock"
+          ? "Demo mode: investigations use an offline, rule-based agent (no language model). Everything else (tools, policy, approval, verification) is real; all actions target a simulator."
+          : `Live model (${mode.agent_mode} evidence).${mode.runs_per_hour_per_user ? ` Limited to ${mode.runs_per_hour_per_user} runs per hour per account.` : ""}${mode.mock_fallback ? " If the model budget is used up or the model is unavailable, runs fall back to the offline rule-based agent and say so." : ""} All actions target a simulator.`}</div>}
         <main className="mx-auto max-w-[1440px] px-5 py-7 md:px-9 md:py-9">{children}</main>
       </div>
     </div>

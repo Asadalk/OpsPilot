@@ -1,0 +1,60 @@
+# Public demo stack for one small VM: Caddy terminates HTTPS, everything else stays on the private network.
+# Only ports 80 and 443 are published. Build context is the repository root (copied to the VM).
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: opspilot
+      POSTGRES_USER: opspilot
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U opspilot -d opspilot"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ../../backend
+    env_file: ./demo.env
+    environment:
+      DATABASE_URL: postgresql://opspilot:${POSTGRES_PASSWORD}@postgres:5432/opspilot
+      KNOWLEDGE_DIR: /knowledge
+    volumes:
+      - ../../knowledge:/knowledge:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ../../frontend
+      args:
+        NEXT_PUBLIC_API_BASE_URL: https://${PUBLIC_HOST:?set PUBLIC_HOST}/api
+        NEXT_PUBLIC_DEMO_HINT: ${DEMO_HINT:-}
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      - frontend
+      - backend
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  caddy_data:

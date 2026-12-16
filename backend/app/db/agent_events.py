@@ -86,4 +86,7 @@ class AgentEventRepository:
                               if value and isinstance(value[0], list)), [])
         normalized["knowledge_citations"] = valid_citations
         normalized["hypothesis_history"] = valid_history
-        return AgentRunTrace.model_validate({**normalized, "events": events})
+        from app.pricing import usage_from_details
+
+        return AgentRunTrace.model_validate({**normalized, "events": events,
+                                             "usage": usage_from_details([event["details"] for event in events])})

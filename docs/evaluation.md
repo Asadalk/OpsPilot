@@ -222,3 +222,38 @@ knowledge documents (`backend/benchmarks/retrieval/queries.json`, written before
 Before a stop-word fix to the keyword scorer (made after seeing these results and kept for every configuration):
 hashed hybrid 0.750 / 0.812 / 0.771, dense hybrid 0.938 / 0.938 / 0.938 with 0/6 off-topic correct.
 The end-to-end diagnosis effect on OpsBench is not measured yet (needs live runs).
+
+### Cost per run (stage 5)
+
+Cost = provider-reported input and output tokens × a price set in configuration (`LLM_PRICE_INPUT_PER_MTOK` 0.15,
+`LLM_PRICE_OUTPUT_PER_MTOK` 0.60 US dollars per million tokens for `openai/gpt-oss-120b`; verify against the provider's
+pricing page, which listed different figures on older pages). The run page shows it; the benchmark report has a cost column.
+The runs below were priced afterwards from the per-call token counts stored in the benchmark database
+(`python -m app.benchmarks.cost_from_events`, written to `cost.json` in each run directory).
+
+| Run | Input tokens | Output tokens | Total cost (100 scenarios) | Per scenario |
+|---|---:|---:|---:|---:|
+| baseline-repro-1 (shipped agent) | 1,036,702 | 84,547 | $0.206 | $0.0021 |
+| f_model_a (model + gate) | 1,183,702 | 124,142 | $0.252 | $0.0025 |
+| f_model_b (model + gate) | 1,215,541 | 123,721 | $0.257 | $0.0026 |
+| f_fixed_a (fixed) | 248,469 | 68,149 | $0.078 | $0.0008 |
+| f_hybrid_a (hybrid, 99 of 100 priced) | 307,377 | 65,420 | $0.085 | $0.0009 |
+
+Fixed mode costs about a third of model mode because the model no longer spends calls choosing evidence tools. The prices
+are an assumption; the token counts are measured.
+
+### Held-out set and second runs (stage 4 and 5)
+
+Run directories: `backend/benchmarks/opsbench/heldout/results/h_*` (28 scenarios, dataset SHA-256 `9e480625…`),
+`v2/results/f2_*` (second fixed and hybrid runs) and `v2/results/e_*` (hashed against neural embeddings). The tables and
+analysis are in [RESULTS.md](RESULTS.md); the scenarios were committed before any run and the agent was not changed
+afterwards. Provider limits: the key was blocked for spend at least twice. The first time invalidated `f_hybrid_b` and
+`f_fixed_b`, which were re-run in full as `f2_*` (the invalid directories are kept, marked `incomplete`/invalid). The second
+time cost one held-out row (`h_fixed_b`, OPSBH-001), which was re-run after the limit was raised: a genuine failure, 0 infrastructure errors.
+
+### Independently written set (stage 5)
+
+`backend/benchmarks/opsbench/independent/` holds 10 incidents written by an outside author (`incidents.txt`), the
+mechanical encoder (`build_dataset.py`) and the dataset (`scenarios.json`, version 2.2.0-independent). Run directories:
+`results/i_*` (rule, baseline, model, fixed and hybrid, two runs each, 0 infrastructure errors). Tables and analysis are in
+[RESULTS.md](RESULTS.md).

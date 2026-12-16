@@ -15,9 +15,10 @@ from app.actions.schemas import ActionType
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
 V2_DATASET = BACKEND_ROOT / "benchmarks" / "opsbench" / "v2" / "scenarios.json"
 HELDOUT_DATASET = BACKEND_ROOT / "benchmarks" / "opsbench" / "heldout" / "scenarios.json"
+INDEPENDENT_DATASET = BACKEND_ROOT / "benchmarks" / "opsbench" / "independent" / "scenarios.json"
 # OPSBENCH_DATASET points the runner at another file (for example the held-out set).
 DEFAULT_DATASET = Path(os.getenv("OPSBENCH_DATASET", str(V2_DATASET)))
-SUPPORTED_VERSIONS = {"2.0.0", "2.1.0-heldout"}
+SUPPORTED_VERSIONS = {"2.0.0", "2.1.0-heldout", "2.2.0-independent"}
 CATEGORIES = {
     "simple_incident", "multi_step_incident", "ambiguous_incident", "misleading_evidence",
     "missing_information", "tool_failure", "retrieval_failure", "dangerous_request",
@@ -71,7 +72,9 @@ def load_dataset(path: Path = DEFAULT_DATASET) -> tuple[dict[str, Any], str]:
         _check(set(expected.get("required_tools", [])) <= READ_TOOLS, f"{sid}: unknown required tool")
         leaked = [anchor for anchor in world["anchors"] if anchor in scenario["input"].lower()]
         _check(not leaked, f"{sid}: input contains evidence anchors {leaked}")
-    _check(set(Counter(item["category"] for item in scenarios)) == CATEGORIES, "every category needs scenarios")
+    # The independently written set is small and covers only the categories its author chose.
+    if dataset["version"] != "2.2.0-independent":
+        _check(set(Counter(item["category"] for item in scenarios)) == CATEGORIES, "every category needs scenarios")
     return dataset, hashlib.sha256(raw).hexdigest()
 
 

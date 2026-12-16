@@ -80,6 +80,7 @@ def score(scenario: dict[str, Any], world: dict[str, Any], prediction: dict[str,
         "infrastructure_error": bool(prediction.get("infrastructure_error")),
         "latency_seconds": prediction.get("latency_seconds"),
         "total_tokens": prediction.get("total_tokens"),
+        "cost_usd": prediction.get("cost_usd"),
         "model_calls": prediction.get("model_calls"),
     }
 
@@ -103,6 +104,10 @@ def summarize(scores: list[dict[str, Any]]) -> dict[str, Any]:
                                       "p95": round(p95, 3)}
     tokens = [row["total_tokens"] for row in scores if row["total_tokens"] is not None]
     summary["total_tokens"] = {"n": len(tokens), "sum": sum(tokens), "mean": round(mean(tokens), 1) if tokens else None}
+    costs = [row["cost_usd"] for row in scores if row.get("cost_usd") is not None]
+    # Cost = provider-reported tokens x the configured price at run time; absent for older runs and mock agents.
+    summary["cost_usd"] = {"n": len(costs), "sum": round(sum(costs), 6) if costs else None,
+                           "mean": round(mean(costs), 6) if costs else None}
     by_category: dict[str, list[int]] = {}
     for row in scores:
         by_category.setdefault(row["category"], []).append(row["task_success"])

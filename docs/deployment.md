@@ -46,3 +46,40 @@ On startup the backend:
 docker compose exec backend pytest -q tests                  # test suite (separate test database)
 docker compose exec backend python -m app.demo.failures all  # failure-injection cases
 ```
+
+## Public demo on Azure (what is deployed)
+
+Decision: the cheapest setup that works is one small Linux VM running `docker compose` (PostgreSQL with pgvector, the
+backend, the frontend) behind Caddy, which obtains a Let's Encrypt certificate for the VM's Azure DNS name. A managed
+setup (Container Apps plus Flexible Server) would be several times the monthly cost for a demo with a handful of users.
+The subscription only allows a few regions; the VM is a `Standard_B2als_v2` in East Asia with a 40 GB standard SSD.
+
+Files: `deploy/azure/docker-compose.yml`, `Caddyfile`, `demo.env.example`. The real `demo.env` and `.env` are generated
+on the VM and are never committed.
+
+Safety settings used:
+
+- `ENVIRONMENT=production`: the backend refuses to start with a development `JWT_SECRET` or a password equal to its username.
+- New random `JWT_SECRET` and new account passwords; the default `admin/admin` style accounts do not exist (checked: 401).
+- Only ports 80 and 443 are public; SSH is limited to the operator's IP; Postgres and the backend have no public port.
+- `LLM_PROVIDER=mock`: no Groq key on the server. A live model can be enabled by setting `LLM_PROVIDER=groq` and
+  `GROQ_API_KEY` in `demo.env`; then `DEMO_RUNS_PER_HOUR_PER_USER` and `DEMO_LIVE_RUNS_PER_DAY` cap spend, and with
+  `DEMO_MOCK_FALLBACK=true` a run over the daily budget, or one where the model call fails, is retried on the offline agent
+  and labelled (`X-OpsPilot-Mode: mock-fallback`, plus a banner in the UI).
+- `LOGIN_ATTEMPTS_PER_10_MIN` throttles sign-in per client address.
+- Limits are per process, so they hold for this single VM, not for several replicas.
+- Everything the agent can write to is the simulator database; nothing connects to real infrastructure.
+
+Update: copy the source to the VM and run `docker compose up -d --build` in `deploy/azure`. Stop the spend:
+`az group delete -n opspilot-demo-rg` (or `az vm deallocate`). Rough cost: about $0.04 per hour for the VM plus disk and
+public IP, so roughly $30 to $35 a month if left running.
+
+### Why the public demo runs the offline agent
+
+A live model was tried on the VM and does not work from Azure: Groq's API answers every request from the VM with
+`403 Forbidden` from Cloudflare, with or without a key. A second, freshly allocated Azure public IP gave the same
+response, so the block appears to cover Azure address ranges, not one address. The same key works from a home
+connection. The deployment therefore runs `LLM_PROVIDER=mock` with no model key on the server. The fallback path was
+tested against this failure: the run completed on the offline agent and was labelled `mock-fallback`.
+Options to get a live model on a public host: run the backend where Groq is reachable (another cloud, or a home machine
+behind a tunnel), or send model calls through a relay hosted elsewhere.

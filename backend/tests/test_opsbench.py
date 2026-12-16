@@ -169,3 +169,15 @@ def test_heldout_dataset_is_valid_and_disjoint_from_v2():
     assert not {item["input"] for item in heldout["scenarios"]} & {item["input"] for item in v2["scenarios"]}
     service_names = lambda data: {s["name"] for w in data["worlds"].values() for s in w["services"]}
     assert service_names(heldout).isdisjoint(service_names(v2))
+
+
+def test_independent_dataset_is_valid_and_matches_its_source():
+    """The independently written incidents load, are disjoint from the other sets, and regenerate identically."""
+    from app.benchmarks.opsbench import INDEPENDENT_DATASET, HELDOUT_DATASET
+
+    dataset, digest = load_dataset(INDEPENDENT_DATASET)
+    assert len(dataset["scenarios"]) == 10 and len(digest) == 64
+    others = {item["input"] for path in (DEFAULT_DATASET, HELDOUT_DATASET) for item in load_dataset(path)[0]["scenarios"]}
+    assert not others & {item["input"] for item in dataset["scenarios"]}
+    faults = {s["fault"] for w in dataset["worlds"].values() for s in w["services"]}
+    assert {"process_crash", "bad_deployment", "external_dependency"} <= faults

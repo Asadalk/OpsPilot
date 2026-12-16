@@ -1,0 +1,14 @@
+{
+  "directory": "h_baseline_a",
+  "scenarios": 28,
+  "priced_scenarios": 0,
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "cost_usd_total": null,
+  "cost_usd_per_scenario": null,
+  "price": {
+    "input_per_mtok_usd": 0.15,
+    "output_per_mtok_usd": 0.6,
+    "model": "openai/gpt-oss-120b"
+  }
+}
