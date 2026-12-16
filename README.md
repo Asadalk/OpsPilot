@@ -16,6 +16,10 @@ It evolved, phase by phase, from [ops-assistant](https://github.com/Asadalk/ops-
 
 > No real infrastructure is connected. Every write targets the local simulator.
 
+**Demo video (2 minutes, silent, captioned):** [Watch on YouTube](https://youtu.be/yJKdeFTsrZM)
+
+[![OpsPilot demo video](https://img.youtube.com/vi/yJKdeFTsrZM/hqdefault.jpg)](https://youtu.be/yJKdeFTsrZM)
+
 **Live demo:** https://opspilot-demo-6257.eastasia.cloudapp.azure.com (simulator only; runs the offline rule-based agent, no model key on the server because Groq blocks Azure IP addresses). One-page results: [docs/RESULTS.md](docs/RESULTS.md).
 
 Demo accounts (public, for this simulator only; they are also shown on the sign-in page):
