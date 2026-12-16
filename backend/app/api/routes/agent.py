@@ -9,7 +9,7 @@ from uuid import UUID
 
 from app.agent.events import AgentRunTrace
 from app.core.config import settings
-from app.core.ratelimit import SlidingWindowLimiter
+from app.core.ratelimit import SlidingWindowLimiter, client_ip
 from app.db.agent_events import AgentEventRepository
 
 # Failure categories that mean "the live model could not answer" (not a decision the agent made).
@@ -22,6 +22,7 @@ def build_agent_router(agent: OpsAgent, fallback_agent: OpsAgent | None = None) 
     verification as the live agent; only the decision provider differs."""
     route = APIRouter(prefix="/agent")
     per_user = SlidingWindowLimiter(settings.demo_runs_per_hour_per_user, 3600)
+    per_ip = SlidingWindowLimiter(settings.demo_runs_per_hour_per_ip, 3600)
     live_daily = SlidingWindowLimiter(settings.demo_live_runs_per_day, 86400)
     event_repository = AgentEventRepository(agent.repository.database_url)
 
@@ -39,11 +40,15 @@ def build_agent_router(agent: OpsAgent, fallback_agent: OpsAgent | None = None) 
         return event_repository.list_runs(principal, limit)
 
     @route.post("/investigate", response_model=AgentState)
-    async def investigate(payload: InvestigationRequest, response: Response,
+    async def investigate(payload: InvestigationRequest, response: Response, request: Request,
                           principal: UserPrincipal = Depends(get_current_user)) -> AgentState:
         if not per_user.allow(principal.username):
             raise HTTPException(status_code=429, detail="Run limit reached for this account; try again later.",
                                 headers={"Retry-After": str(per_user.retry_after(principal.username))})
+        visitor = client_ip(request)
+        if not per_ip.allow(visitor):
+            raise HTTPException(status_code=429, detail="Run limit reached for this network address; try again later.",
+                                headers={"Retry-After": str(per_ip.retry_after(visitor))})
         use_live = live_daily.allow("live")
         if not use_live and fallback_agent is None:
             raise HTTPException(status_code=429, detail="The daily budget for live model runs is used up.",

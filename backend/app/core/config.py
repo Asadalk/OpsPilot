@@ -40,6 +40,11 @@ class Settings:
     llm_price_output_per_mtok: float = float(os.getenv("LLM_PRICE_OUTPUT_PER_MTOK", "0.60"))
     # Public-demo guards (0 / false = off). Per-process counters; see app/core/ratelimit.py.
     demo_runs_per_hour_per_user: int = int(os.getenv("DEMO_RUNS_PER_HOUR_PER_USER", "0"))
+    # Per visitor address, besides per account: demo accounts are public, so one visitor could share them out.
+    demo_runs_per_hour_per_ip: int = int(os.getenv("DEMO_RUNS_PER_HOUR_PER_IP", "0"))
+    # Behind a reverse proxy the socket address is the proxy's. Only set this when exactly one trusted proxy sits in front
+    # (the Azure demo's Caddy): the client address is then the LAST X-Forwarded-For entry, which the proxy itself appended.
+    trust_proxy_headers: bool = os.getenv("TRUST_PROXY_HEADERS", "false").strip().lower() in {"1", "true", "yes"}
     demo_live_runs_per_day: int = int(os.getenv("DEMO_LIVE_RUNS_PER_DAY", "0"))
     demo_mock_fallback: bool = os.getenv("DEMO_MOCK_FALLBACK", "false").strip().lower() in {"1", "true", "yes"}
     login_attempts_per_10_min: int = int(os.getenv("LOGIN_ATTEMPTS_PER_10_MIN", "0"))

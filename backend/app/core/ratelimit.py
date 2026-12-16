@@ -11,6 +11,19 @@ from collections import defaultdict, deque
 from threading import Lock
 
 
+def client_ip(request) -> str:
+    """The visitor's address. X-Forwarded-For is used (last entry only) when TRUST_PROXY_HEADERS is on; otherwise it is
+    ignored, so a client cannot choose its own address by sending the header."""
+    from app.core.config import settings
+
+    if settings.trust_proxy_headers:
+        forwarded = request.headers.get("x-forwarded-for", "")
+        last = forwarded.split(",")[-1].strip()
+        if last:
+            return last
+    return request.client.host if request.client else "unknown"
+
+
 class SlidingWindowLimiter:
     """Allow at most `limit` events per `window_seconds` for each key; limit <= 0 disables it."""
 

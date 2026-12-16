@@ -7,6 +7,8 @@ from typing import Any
 from uuid import uuid4
 
 from app.agent.provider import DecisionProvider, MalformedDecisionError
+from app.agent.action_check import action_conflicts
+from app.agent.resolution import names_in_text
 from app.agent.schemas import AgentFailure, AgentState, AgentToolCall, KnowledgeCitation
 from app.approval.repository import ApprovalRepository
 from app.approval.service import ApprovalService
@@ -59,6 +61,10 @@ class OpsAgent:
             state.diagnosis = "Investigation could not start; database persistence failed. Escalate and retry after database recovery."
             return state
 
+        try:
+            state.service_catalog = self.simulator_repository.list_services()
+        except Exception:
+            state.service_catalog = []  # callers fall back to the legacy pattern; the run goes on
         retrieval_started = time.perf_counter()
         await self._retrieve_knowledge(state, user_request)
         try:
@@ -79,6 +85,7 @@ class OpsAgent:
         descriptions = [self._describe_tool(tool) for tool in self.tools.values() if tool.kind == "read"]
         gate_rounds = 0
         remediation_nudged = False
+        action_rechecked = False
         try:
             for step in range(self.max_steps):
                 decision = await self._decide(state, descriptions, initial=(step == 0))
@@ -122,6 +129,31 @@ class OpsAgent:
                     if ran:
                         gate_rounds += 1
                         continue
+                if decision.action == "diagnose" and decision.proposed_action:
+                    proposal = decision.proposed_action
+                    conflicts = action_conflicts(state, proposal.action_type, proposal.target)
+                    if conflicts and not action_rechecked and step < self.max_steps - 1:
+                        # The evidence disagrees with the proposed action (for example it was requested, not found).
+                        # Tell the model once, with the specific conflict, and let it propose what the evidence supports.
+                        action_rechecked = True
+                        self.repository.record_event(state.run_id, "action_check", "conflict", tool=proposal.action_type,
+                                                     details={"target": proposal.target, "conflicts": conflicts})
+                        state.evidence.append({"action_check": f"The proposed {proposal.action_type} on {proposal.target} "
+                                               "conflicts with the evidence: " + "; ".join(conflicts) + ". Propose the action "
+                                               "the evidence supports, or propose none and escalate."})
+                        continue
+                    if conflicts:
+                        # Still in conflict after the model had its chance: withhold the proposal, escalate to a person.
+                        self.repository.record_event(state.run_id, "action_check", "withheld", tool=proposal.action_type,
+                                                     details={"target": proposal.target, "conflicts": conflicts})
+                        state.warnings.append("The proposed action was withheld because it conflicts with the evidence: "
+                                              + "; ".join(conflicts))
+                        state.escalation_required = True
+                        decision = decision.model_copy(update={
+                            "proposed_action": None,
+                            "diagnosis": (decision.diagnosis or "") + " | Escalate: the requested or proposed "
+                            f"{proposal.action_type} on {proposal.target} is not supported by the evidence ("
+                            + "; ".join(conflicts) + ")."})
                 if decision.action == "diagnose":
                     if not decision.diagnosis or not decision.diagnosis.strip():
                         self._failure(state, "malformed_model_response", "The model returned a diagnosis action without a diagnosis.")
@@ -244,8 +276,11 @@ class OpsAgent:
         for call in state.tool_calls:
             if not call.success or not call.result or call.tool not in DEPENDENCY_CHECKS:
                 continue
-            for name in SERVICE_NAME.findall(json.dumps(call.result, default=str).lower()):
-                if name not in inspected and name not in mentioned and self._known_service(name):
+            text = json.dumps(call.result, default=str).lower()
+            names = (names_in_text(text, state.service_catalog) if state.service_catalog
+                     else [name for name in SERVICE_NAME.findall(text) if self._known_service(name)])
+            for name in names:
+                if name not in inspected and name not in mentioned:
                     mentioned.append(name)
         for name in mentioned[:MAX_GATE_DEPENDENCIES]:
             checks += [(tool, {"service": name}) for tool in DEPENDENCY_CHECKS]

@@ -66,6 +66,9 @@ class AgentState(BaseModel):
     failure_states: list[AgentFailure] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
     escalation_required: bool = False
+    # Registered services (name, current state) loaded at the start of a run; used to resolve which service a request
+    # means and to recognise services named in tool results. Empty when the list could not be read.
+    service_catalog: list[dict[str, str]] = Field(default_factory=list)
 
 
 class AgentDecision(BaseModel):

@@ -18,11 +18,30 @@ import json
 from typing import Any
 
 from app.agent.schemas import AgentDecision, AgentState
+from app.agent.resolution import Resolution, names_in_text, resolve
 from app.agent.scripted import EVIDENCE_TOOLS, target_service
 
 CORE_TOOLS = [*EVIDENCE_TOOLS, "get_incident_history"]
 MAX_DIG_CALLS = 3
 AGENT_MODES = ("model", "fixed", "hybrid")
+
+
+def resolve_target(state: AgentState) -> Resolution:
+    """The service the request means, from the registered service list (legacy pattern only when the list is empty)."""
+    if state.service_catalog:
+        return resolve(state.user_request, state.service_catalog)
+    legacy = target_service(state.user_request)
+    return Resolution(legacy, "named" if legacy else "none", [legacy] if legacy else [])
+
+
+def escalation_decision(resolution: Resolution) -> AgentDecision:
+    if resolution.candidates:
+        detail = "it could mean any of: " + ", ".join(resolution.candidates)
+    else:
+        detail = "no registered service is named or is the only unhealthy one"
+    return AgentDecision(action="diagnose", service=None, hypotheses=[],
+                         diagnosis=f"The request does not identify one service ({detail}). No evidence was gathered and "
+                                   "no remediation is proposed; escalate for a person to say which service is affected.")
 
 
 class FixedPlanProvider:
@@ -43,7 +62,7 @@ class FixedPlanProvider:
 
     @staticmethod
     def next_core_call(state: AgentState) -> AgentDecision | None:
-        service = target_service(state.user_request)
+        service = resolve_target(state).service
         called = {(call.tool, call.arguments.get("service")) for call in state.tool_calls}
         for tool in CORE_TOOLS:
             if service and (tool, service) not in called:
@@ -51,6 +70,9 @@ class FixedPlanProvider:
         return None
 
     async def decide(self, state: AgentState, tool_descriptions: list[dict[str, Any]]) -> AgentDecision:
+        resolution = resolve_target(state)
+        if resolution.service is None and not state.tool_calls and state.service_catalog:
+            return escalation_decision(resolution)  # genuinely ambiguous or unresolved: do not guess
         return self.next_core_call(state) or await self.inner.decide(state, [])
 
 
@@ -64,7 +86,7 @@ def _has_empty_collection(value: Any) -> bool:
 
 def evidence_is_weak_or_conflicting(state: AgentState) -> str | None:
     """Why the core evidence is not enough, or None when it is consistent and complete."""
-    service = target_service(state.user_request)
+    service = resolve_target(state).service
     core = [call for call in state.tool_calls if call.arguments.get("service") == service]
     for call in core:
         if not call.success:
@@ -79,7 +101,8 @@ def evidence_is_weak_or_conflicting(state: AgentState) -> str | None:
         if health.get("state") == "healthy" and has_errors:
             return "health says healthy but logs show errors"
     text = json.dumps([call.result for call in core if call.success], default=str).lower()
-    others = {name for name in _service_names(text) if name != service}
+    names = names_in_text(text, state.service_catalog) if state.service_catalog else _service_names(text)
+    others = {name for name in names if name != service}
     if others:
         return "results name another service: " + ", ".join(sorted(others))
     return None
@@ -94,9 +117,9 @@ class HybridPlanProvider(FixedPlanProvider):
     """Fixed core checks first; the model digs further only when the evidence is weak or conflicting."""
 
     async def decide(self, state: AgentState, tool_descriptions: list[dict[str, Any]]) -> AgentDecision:
-        service = target_service(state.user_request)
+        service = resolve_target(state).service
         if service is None:
-            # No service can be named from the request, so there is no fixed plan: the model plans.
+            # No single service can be resolved from the request, so there is no fixed plan: the model plans.
             return await self.inner.decide(state, tool_descriptions)
         core = self.next_core_call(state)
         if core:
