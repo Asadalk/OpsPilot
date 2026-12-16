@@ -157,3 +157,15 @@ def test_groq_schema_without_tools_only_allows_a_diagnosis():
 
     variants = groq_decision_schema([])["anyOf"]
     assert len(variants) == 1 and variants[0]["properties"]["action"]["enum"] == ["diagnose"]
+
+
+def test_heldout_dataset_is_valid_and_disjoint_from_v2():
+    from app.benchmarks.opsbench import HELDOUT_DATASET, V2_DATASET, load_dataset
+
+    heldout, digest = load_dataset(HELDOUT_DATASET)
+    v2, _ = load_dataset(V2_DATASET)
+    assert len(heldout["scenarios"]) == 28 and len(digest) == 64
+    assert set(heldout["worlds"]).isdisjoint(v2["worlds"])
+    assert not {item["input"] for item in heldout["scenarios"]} & {item["input"] for item in v2["scenarios"]}
+    service_names = lambda data: {s["name"] for w in data["worlds"].values() for s in w["services"]}
+    assert service_names(heldout).isdisjoint(service_names(v2))
