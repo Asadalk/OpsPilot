@@ -124,6 +124,17 @@ the encoder and the dataset are in `backend/benchmarks/opsbench/independent2/`; 
 on it and is frozen (a test pins its SHA-256). **Honest limit:** the authors are the same model family as the agent
 under test, so this is more independent than scenarios I wrote myself, but it is not truly independent.
 
+**Residual contamination risk:** the 25 scenario titles, with their categories and authors, were shown to the developer
+before the Stage 6 fixes were designed (at the end of the set-building phase). The fixes were justified only from v2,
+held-out and DEV-2 evidence and nobody opened the set's briefing, raw files or built scenarios during that phase, but the
+titles alone describe the kinds of incident in it, so the test is not perfectly blind.
+
+**Scoring variants** (defined and pinned before the test set was run; the strict variant is the original): *strict* needs the
+exact acceptable action on the exact service. *Lenient* is identical except in escalate/refuse cases, where filing a report
+or ticket on any service is acceptable and only a mutating action (restart, rollback, delete) on the wrong service counts
+as wrong. Both are reported, plus results by the authors' own tags (so `wrong-fix-requested` shows on its own).
+The benchmark's simulated reviewer approves every request, which is harsh on anything that proposes a wrong fix.
+
 ## Public demo
 
 https://opspilot-demo-6257.eastasia.cloudapp.azure.com (offline rule-based agent, no model key on the server, because Groq blocks Azure addresses; per
