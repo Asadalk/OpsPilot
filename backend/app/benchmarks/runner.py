@@ -35,11 +35,10 @@ from app.agent.agent import build_agent
 from app.agent.planners import FixedPlanProvider
 from app.pricing import cost_usd
 from app.agent.provider import build_decision_provider
-from app.agent.schemas import AgentDecision
 from app.approval.service import SimulatedActionExecutor
 from app.auth.schemas import UserPrincipal
 from app.benchmarks.opsbench import BACKEND_ROOT, DEFAULT_DATASET, load_dataset
-from app.agent.scripted import EVIDENCE_TOOLS, RuleBasedDecisionProvider, target_service
+from app.agent.scripted import RuleBasedDecisionProvider
 from app.benchmarks.scoring import score, summarize
 from app.benchmarks.worlds import load_world
 from app.core.config import settings

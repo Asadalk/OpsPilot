@@ -30,7 +30,9 @@ def usage_from_details(details_list: list[dict[str, Any]]) -> dict[str, Any] | N
     calls = [details for details in details_list if isinstance(details.get("total_tokens"), (int, float))]
     if not calls:
         return None
-    total = lambda key: sum(int(details.get(key) or 0) for details in calls)
+    def total(key):
+        return sum(int(details.get(key) or 0) for details in calls)
+
     input_tokens, output_tokens = total("input_tokens"), total("output_tokens")
     return {"model_calls": len(calls), "input_tokens": input_tokens, "output_tokens": output_tokens,
             "total_tokens": total("total_tokens"), "cost_usd": cost_usd(input_tokens, output_tokens),
