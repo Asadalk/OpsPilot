@@ -4,7 +4,7 @@ from app.auth.schemas import TokenRequest, TokenResponse
 from app.auth.service import AuthenticationError, AuthService
 from app.audit.repository import AuditRepository
 from app.core.config import settings
-from app.core.ratelimit import SlidingWindowLimiter
+from app.core.ratelimit import SlidingWindowLimiter, client_ip
 from fastapi import Request
 
 router = APIRouter(prefix="/auth")
@@ -13,7 +13,7 @@ _attempts = SlidingWindowLimiter(settings.login_attempts_per_10_min, 600)
 
 @router.post("/token", response_model=TokenResponse)
 async def issue_token(payload: TokenRequest, request: Request) -> TokenResponse:
-    client = request.client.host if request.client else "unknown"
+    client = client_ip(request)
     if not _attempts.allow(client):
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Too many sign-in attempts; wait a few minutes.",
                             headers={"Retry-After": str(_attempts.retry_after(client))})
