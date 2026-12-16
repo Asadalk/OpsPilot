@@ -257,3 +257,7 @@ time cost one held-out row (`h_fixed_b`, OPSBH-001), which was re-run after the 
 mechanical encoder (`build_dataset.py`) and the dataset (`scenarios.json`, version 2.2.0-independent). Run directories:
 `results/i_*` (rule, baseline, model, fixed and hybrid, two runs each, 0 infrastructure errors). Tables and analysis are in
 [RESULTS.md](RESULTS.md).
+
+### Stage 6: frozen test set and generalisation fixes
+
+`backend/benchmarks/opsbench/independent2/` (25 incidents, five isolated sub-agent authors, version 2.3.0-independent2, hash pinned) was run once per system, twice each, after the scoring rules (strict and lenient) were pinned and the fixes in [generalisation-fixes.md](generalisation-fixes.md) were made. Results are in the `t_*` run directories and the tables in [RESULTS.md](RESULTS.md): model 13 and 12 of 25, fixed 14 and 14, hybrid 14 and 13, rule-based 13, prompt-only baseline 5 (strict). The four wrong-fix-requested scenarios failed in every model-based run. Nothing was changed after seeing the results.
